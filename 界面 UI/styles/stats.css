@@ -497,6 +497,18 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 :is(details.chart-section, details.fold-section) > summary::-webkit-details-marker { display: none; }
 :is(details.chart-section, details.fold-section) > summary .section-heading::before { content: '▸ '; opacity: 0.55; }
 :is(details.chart-section, details.fold-section)[open] > summary .section-heading::before { content: '▾ '; }
+/* A PAGE IN TABS (Workshop Stats, user decision 2026-11-29: index_page
+   `tabs_bar`): one section on screen, its heading left to its tab. A tab
+   not on screen stays LAID OUT, its height 0, so a chart or a table that
+   measures itself on load (stats-table.js, By block's sizers) measures
+   its real width, as the charts taking turns do ([data-chart-alts]). */
+.tab-panel .section-heading { display: none; }
+.tab-panel[hidden] { display: block; height: 0; overflow: hidden;
+  visibility: hidden; }
+/* Workshop Stats' Coverage status line (2026-11-29): ONE LINE, its
+   words kept few; past the width it ends in "…", its title the whole. */
+.cov-status { white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }
 .site-milestones { margin-top: 0; }
 /* Line-history chart sits beneath the heading like a table would —
    same top spacing, full width. No max-height since 2026-11-19 (280px
@@ -639,6 +651,11 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 /* Charts taking turns: until the script has chosen one, the others are
    laid out (it measures them) but take no room on the page. */
 [data-chart-alts] { position: relative; }
+/* A measure in a colour of its own (source_stats.chart TONES): the
+   section's accent becomes it, so its line, axis label, readout AND its
+   selected pills wear it (user decision 2026-11-29: Words "this orange
+   at all times"). */
+.chart-tone-words { --accent: var(--chart-words); }
 [data-chart-alts]:not([data-alts-ready]) > [data-chart-alt]:not(:first-child) {
   position: absolute; top: 0; left: 0; right: 0; visibility: hidden;
 }

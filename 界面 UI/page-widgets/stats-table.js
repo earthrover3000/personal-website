@@ -1448,9 +1448,9 @@ whenSettled(function () {
       const fmtCount = v => v == null ? DASH
         : shareOn() ? `${v.toFixed(1)}%` : fmtNum(v, decimals);
 
-      // ── X-axis: block / month / week boundary labels ─────────────────────
+      // ── X-axis: block / month boundary labels ───────────────────────────
       // Mirrors the lifespan-atlas clock view: a faint boundary gridline at each
-      // period START + the unit label (block no. / month / ISO week no.) centred
+      // period START + the unit label (block no. / month) centred
       // at the period MIDPOINT. Blocks is the default. The math comes from the
       // shared event-marks engine (引擎 Engines/event-marks) — the SAME module the
       // Atlas uses — so the numbers agree. Loaded via dynamic import so an
@@ -1551,7 +1551,7 @@ whenSettled(function () {
         };
         // …and, in Blocks mode only, closes on a boundary line like any
         // other: the right edge IS a block boundary, so the Blocks axis draws
-        // it (drawXAxis, below). Under Phases / Months / Weeks that edge is
+        // it (drawXAxis, below). Under Phases / Months that edge is
         // no boundary of theirs, so nothing is drawn there.
         const currentBlocksEndLine = () => {
           if (yr || !win || win.endMs < domainMaxMs) return null;
@@ -1568,14 +1568,12 @@ whenSettled(function () {
         // Website version phases: [iso, label] pairs → { startMs, label }.
         const phases = phaseBnd.map(([iso, label]) => ({ startMs: marks.isoToDayMs(iso), label }));
         const labelY = H - padB + 16;
-        // The engine returns numbers (month index, ISO week, block label);
+        // The engine returns numbers (month index, block label);
         // naming is ours. `long` is the table's form, which must stand alone
         // in a column — "Sep" under an axis is fine, "Sep 2026" in a row is
         // needed — while the axis keeps the short form it always had.
-        const p2 = n => String(n).padStart(2, '0');
         const labelFor = (p, long) => {
           if (p.unit === 'months') return long ? `${EN_MONTHS[p.monthIndex]} ${p.calendarYear}` : EN_MONTHS[p.monthIndex];
-          if (p.unit === 'weeks') return long ? `${p.isoYear}-W${p2(p.isoWeek)}` : String(p.isoWeek);
           if (p.unit === 'blocks') {
             // The atlas's block syntax: "*23" for a projected block.
             const text = marks.formatBlockText(p.label);
@@ -1594,8 +1592,9 @@ whenSettled(function () {
         // The day count under a Blocks / Phases mark and in the table's Days
         // column — the engine's periodDays, printed the way the atlas Blocks
         // view prints its rows: "57d" a known length, "12d+" still running
-        // (days so far), "~54d" a projected block. Months and weeks carry
-        // none: their lengths are a given, and a week is too narrow anyway.
+        // (days so far), "~54d" a projected block. Months carry none:
+        // their lengths are a given. (No Weeks on any chart since
+        // 2026-11-29, user decision: source_stats.chart.)
         const DAYS_UNITS = ['blocks', 'phases'];
         const fmtDays = p => {
           const r = marks.periodDays(p, +now);
@@ -1659,7 +1658,6 @@ whenSettled(function () {
         }
         const xMode = () =>
           isOn('xaxis-months') ? 'months' :
-          isOn('xaxis-weeks') ? 'weeks' :
           isOn('xaxis-phases') ? 'phases' :
           isOn('xaxis-blocks') ? 'blocks' :
           'months';  // no toggle present (e.g. app-stats) → sensible month labels
@@ -2100,9 +2098,13 @@ whenSettled(function () {
             // format; the footer's rows (Raw Code) do not (user
             // decisions 2026-11-18).
             const sum = r.key === '' ? ' ch-sum' : '';
+            // The total's word is set as a code wherever the parts have
+            // none, so ONE rule (stats.css `.ch-code`) makes it bold on
+            // every page, as on Workshop Stats (user decision 2026-11-29).
+            const code = r.code || (r.key === '' ? r.label : '');
             (r.key === '' ? tot : r.foot ? foot : parts).push([
               (on ? 'ch-f-line' : 'ch-f-line ch-off') + sum,
-              r.code ? `${sw}<span class="ch-code">${r.code}</span>`
+              code ? `${sw}<span class="ch-code">${code}</span>`
                 : sw + r.label,
               r.k, r.code && r.key !== ''
                 ? [r.label, fmtShare(p[r.share])] : '',
@@ -2541,11 +2543,13 @@ whenSettled(function () {
         try { seriesLabels = JSON.parse(svg.dataset.chartSeriesLabels || '{}'); } catch (e) { seriesLabels = {}; }
         const labelOf = key => {
           // The totals row may name the whole (data-series-label on its
-          // `data-series=""` row: Repository Size's `All folders`); a page
-          // that does not says `All projects`, as before.
+          // `data-series=""` row); a page that does not says `Total`, as
+          // Workshop Stats does — every stats page alike (user decision
+          // 2026-11-29; `All projects` until then, Workshop Stats' own
+          // `Total` its exception).
           if (key === '') {
             const t = rowOf('');
-            return (t && t.dataset.seriesLabel) || seriesLabels[''] || 'All projects';
+            return (t && t.dataset.seriesLabel) || seriesLabels[''] || 'Total';
           }
           const r = rowOf(key);
           // data-series-label: the row's name where the table's own cell is
