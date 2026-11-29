@@ -2576,9 +2576,13 @@ whenSettled(function () {
           }
           const r = rowOf(key);
           // data-series-label: the row's name where the table's own cell is
-          // ambiguous out of its section (two `Scripts` rows, say).
-          return r ? (r.dataset.seriesLabel || r.cells[0].textContent.trim())
+          // ambiguous out of its section (two `Scripts` rows, say). Only
+          // its LAST level shows (user decision 2026-11-29: "AI Coding
+          // Assistants, not System Environment › AI Coding Assistants"),
+          // so the readout never grows wide with a path.
+          const full = r ? (r.dataset.seriesLabel || r.cells[0].textContent.trim())
             : seriesLabels[key] || key;
+          return String(full).split(' › ').pop();
         };
         // A part's three-letter code, where its row shows one (Workshop
         // Stats' `atl`, the .part-key span) — the readout's key, with the
