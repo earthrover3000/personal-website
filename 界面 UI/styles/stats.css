@@ -19,6 +19,10 @@
   /* The line-history chart's WORDS series (lines ride var(--accent)). One
      value for both themes — a warm tan that holds up on either ground. */
   --chart-words: #d4a574;
+  /* THE PILL GAP (user decision 2026-11-29: "adopt a standard spacing"):
+     between two pills on a row and between two rows of pills, the
+     chart's bar and the outline's alike. */
+  --pill-gap: 0.8rem;
 }
 
 /* nowrap keeps the Size cell's "12.4 KiB" (number + space + unit) on one
@@ -97,7 +101,7 @@ body:has(#group-categories:not(:checked)) .stats-table tfoot tr.part-row td:firs
    JS). Default is checked (grouped). */
 .group-toggle {
   display: flex;
-  gap: 0.4rem;
+  gap: var(--pill-gap);
   align-items: center;
   font-size: 0.8rem;
   color: var(--muted);
@@ -206,7 +210,7 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 /* The shared pills, smaller, so all thirteen fit one line in the column —
    and Workshop Stats' Parts wears the same (user decision 2026-11-26:
    one pill size on the page). */
-.chart-controls { gap: 0.4rem 0.8rem; }
+.chart-controls { gap: 0.4rem var(--pill-gap); }
 /* A segmented pill keeps no gap: its halves meet (base.css). */
 :is(.chart-controls, .parts-controls)
   :is(.view-toggle:not(.segmented), .series-toggle) { gap: 0.25rem; }
@@ -303,10 +307,11 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 .stats-table tr.series-row { cursor: pointer; }
 .stats-table tr.series-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The footer's rows too — Total and, on Workshop Stats, Raw Code — in the
-   colours of their lines (user decision 2026-11-08). */
+   colours of their lines (user decision 2026-11-08). The colour is the
+   bar at the row's left edge alone; the name stays the text's colour
+   (user decision 2026-11-29: "neutral black even when it's selected"). */
 .stats-table :is(tbody, tfoot) tr.series-selected { background: var(--surface); }
 .stats-table :is(tbody, tfoot) tr.series-selected td:first-child {
-  color: var(--series-colour, var(--accent));
   box-shadow: inset 2px 0 0 var(--series-colour, var(--accent));
 }
 /* All / None / Hide unticked, the chart's choice beside the year (user
@@ -439,8 +444,10 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 /* Lines | Size and, while Lines shows, Own | With libraries and
    Projection, on one row — its margin the row's, so no pill's own
    margin sets it off its neighbours. */
-.parts-controls { display: flex; align-items: center; gap: 0.8rem;
+.parts-controls { display: flex; align-items: center; gap: var(--pill-gap);
   margin: 0.5rem 0; }
+/* Its rows apart by the pill gap, as the chart's two rows are. */
+.parts-controls + .parts-controls { margin-top: var(--pill-gap); }
 .parts-controls > * { margin: 0; }
 /* The view row's group controls fill it, so Collapse all (margin-left:
    auto) reaches its right edge (source_stats.outline, 2026-11-29). */
