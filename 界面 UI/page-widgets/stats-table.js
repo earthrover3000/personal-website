@@ -916,6 +916,13 @@ whenSettled(function () {
       // graph; the rest read in grey, and a click on a row ticks it. Empty
       // on a chart with no series, which keeps its single Lines row.
       let roRows = [], roHideOff = false;
+      // THE TOTAL'S MEMBERS' VALUES, point by point (fillReadout), so its
+      // change leaves out a row's first appearance (`arrivals`, below).
+      let roMembers = [];
+      // Each readout row's arrivals so far, point by point (a part's
+      // projects' first counts, `born` from source_stats.chart), by its
+      // points key: its change leaves out what arrived in the window.
+      let roBorn = {};
       // Nothing ticked in the picker (user decision 2026-10-24): an empty
       // frame, in Counts and Share alike.
       let emptyChart = false;
@@ -1869,10 +1876,31 @@ whenSettled(function () {
       // point is a sleep day, so `24h` is the day's change over the day
       // before, and `today` is not drawn. The [from, to] pair per point
       // (span24, spanToday) is built with the points, in loadPoints.
+      // A PROJECT'S FIRST DAY IS ITS BASELINE, NOT GROWTH (user decision
+      // 2026-11-28: "the first day a project is created … count the first
+      // day as existing"): a row with no reading at a window's start reads
+      // a dash there (null, above), and the Total it sits in counts its
+      // lines as already there at the start — so the Total's change is
+      // its rows' changes, never a new project's whole count.
+      const isTotal = key => key === 'total'
+        || roRows.some(r => r.key === '' && r.k === key);
+      const bornIn = (born, span) => (born
+        ? (born[span[1]] || 0) - (born[span[0]] || 0) : 0);
+      // What arrived inside the window: a member with no reading at its
+      // start (a whole new part), and each member's new projects.
+      const arrivals = span => roMembers.reduce((sum, { vals, born }) => {
+        const a = vals[span[0]], b = vals[span[1]];
+        return sum + (a == null && b != null ? b : 0)
+          + (a == null ? 0 : bornIn(born, span));
+      }, 0);
       const change = (span, key) => {
         if (!span) return null;
-        const a = points[span[0]][key], b = points[span[1]][key];
-        return a == null || b == null ? null : b - a;
+        let a = points[span[0]][key];
+        const b = points[span[1]][key];
+        if (a == null || b == null) return null;
+        if (isTotal(key)) a += arrivals(span);
+        else a += bornIn(roBorn[key], span);
+        return b - a;
       };
       const deltaAt = (i, key) => change(span24[i], key);
       const todayAt = (i, key) => change(spanToday[i], key);
@@ -1934,8 +1962,11 @@ whenSettled(function () {
       const LN_MULT = '(×10⁻³)';
       const lnChange = (span, key) => {
         if (!span) return DASH;
-        const u = points[span[0]][key], v = points[span[1]][key];
+        let u = points[span[0]][key];
+        const v = points[span[1]][key];
         if (!(v > 0) || !(u > 0)) return DASH;
+        if (isTotal(key)) u += arrivals(span);
+        else u += bornIn(roBorn[key], span);
         const n = Math.round(1000 * (Math.log(v) - Math.log(u)));
         return n === 0 ? '0' : (n > 0 ? '+' : '−') + Math.abs(n);
       };
@@ -2042,11 +2073,16 @@ whenSettled(function () {
         const pk = !proj ? null : totRow ? totRow.k : proj.k;
         const p = proj ? { [pk]: whole(proj.v) } : points[i];
         const ln = lnOn();
-        // A part's share on its name line: whole percent, always — 0.3%
-        // reads 0% (user decision 2026-11-05). Its own cell in the change's
+        // A part's share on its name line: whole percent, a LABEL beside
+        // the count (source_stats.shares `LABEL`, user decisions
+        // 2026-11-05 and again 2026-11-28; one place for a few hours that
+        // day) — Share mode's own figures are the ones read to a tenth,
+        // `fmtCount`. Its own cell in the change's
         // column, right-aligned so the percentages line up; no dot before
         // it — the column already sets it apart from the name (user
-        // decisions 2026-11-05).
+        // decisions 2026-11-05). Each part rounded on its own, halves up
+        // — source_stats.shares' rule, which the Parts table and the Hub
+        // widget take from there (user decision 2026-11-28).
         const fmtShare = v => v == null ? ''
           : `<span class="ch-pct">${Math.round(v)}%</span>`;
         // [css class, key html, series key, name line beneath or '',
@@ -2409,7 +2445,8 @@ whenSettled(function () {
         const all = { total: rawPoints.map(p => p.total), words: rawPoints.map(p => p.words) };
         const expanded = {};
         for (const key of Object.keys(series)) {
-          expanded[key] = { total: expand(series[key].lines), words: expand(series[key].words) };
+          expanded[key] = { total: expand(series[key].lines), words: expand(series[key].words),
+                            born: series[key].born ? expand(series[key].born) : null };
         }
         // Each footprint part's line With libraries, against the same raw
         // snapshots; `countsOf` is a part's count in whichever is on.
@@ -2551,6 +2588,10 @@ whenSettled(function () {
           for (const key of Object.keys(expanded)) {
             expanded[key].total[L] = typeof v[key] === 'number' ? v[key] : null;
             expanded[key].words[L] = null;
+            // Arrivals carry on into the live point: none are read live.
+            if (expanded[key].born) {
+              expanded[key].born[L] = L > 0 ? expanded[key].born[L - 1] : null;
+            }
           }
         };
         function show(key) {
@@ -2652,10 +2693,22 @@ whenSettled(function () {
           const keys = [...new Set(order)]
             .filter(k => k === '' || (expanded[k] && listed(k)));
           const grand = pick(all.total);
+          // The Total's members — the parts that share it, else every
+          // series — in counts, for `arrivals`; none under Share.
+          roMembers = shareOn() ? []
+            : (shareSet.size ? [...shareSet] : Object.keys(series))
+              .filter(m => expanded[m]).map(m => ({
+                vals: pick(expanded[m].total),
+                born: expanded[m].born ? pick(expanded[m].born) : null }));
+          roBorn = {};
           roRows = keys.map((key, n) => {
             const k = 'r' + n;
             const vals = shareOn() && !shareSet.has(key) ? null
               : pick(valuesOf(key));
+            if (!shareOn() && key !== '' && expanded[key]
+                && expanded[key].born) {
+              roBorn[k] = pick(expanded[key].born);
+            }
             const share = !shareOn() && key !== '' && shareSet.has(key)
               ? 'rs' + n : '';
             points.forEach((q, i) => {

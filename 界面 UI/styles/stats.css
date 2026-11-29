@@ -452,6 +452,16 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
    shows the one chosen. */
 #code-outline:not(.show-libs) .v-libs,
 #code-outline.show-libs .v-own { display: none; }
+/* Linear | Logarithmic (user decision 2026-11-28): the same, for the
+   scale, the `e^` grey, as in the charts' readout. */
+#code-outline:not(.show-log) .v-log,
+#code-outline.show-log .v-lin { display: none; }
+#code-outline .ln-e { color: var(--muted); }
+/* Sum (user decision 2026-11-28) has no rate a day: the Total's "per
+   day" goes, its line kept so the row does not move. */
+#code-outline.show-sum tr.totals td:first-child .cell-sub,
+#code-outline.show-share tr.totals td:first-child .cell-sub {
+  visibility: hidden; }
 #code-outline .blk-sizer > .proj-fig { font-style: italic; }
 /* A part's short form ahead of its name (Workshop Stats: `atl · Lifespan
    Atlas`): monospace, so every name after it starts at one edge. */

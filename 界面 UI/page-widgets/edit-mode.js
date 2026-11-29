@@ -183,6 +183,16 @@ export function noteChange() {
   paintSave();
 }
 
+/** One edit taken back out of the draft before it is saved — a staged
+ *  link undone on Dependencies (user decision 2026-11-28): the count
+ *  drops by one, so Save says what is really left. */
+export function unnoteChange() {
+  if (!D || !isEditing() || !D.count) return;
+  D.count -= 1;
+  D.ask.replaceChildren();
+  paintSave();
+}
+
 /** How many edits the draft holds (0 outside edit mode). */
 export const pendingChanges = () => (D && isEditing() ? D.count : 0);
 

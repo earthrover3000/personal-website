@@ -44,6 +44,10 @@ export const CONTROLS = {
   expandProjects: { glyph: '📂', text: 'Expand projects' },
   showPicks:  { glyph: '🟡', text: 'Show picks' },
   hidePicks:  { glyph: '🟡', text: 'Hide picks' },
+  // The Master Plan's Dependencies page (user decision 2026-11-28):
+  // whether a project with no link at all gets a badge in its column.
+  showUnlinked: { glyph: '🔗', text: 'Show unlinked' },
+  hideUnlinked: { glyph: '🔗', text: 'Hide unlinked' },
   // Sync with Todoist now, not at the next 5-minute tick (board_feed
   // `/todoist-reload`, user decision 2026-11-15).
   reloadTodoist: { glyph: '🔄', text: 'Reload Todoist' },
