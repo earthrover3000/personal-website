@@ -64,6 +64,11 @@ function hexToLab(hex) {
 // One page, one colour per part: a page with two charts (Workshop Stats'
 // lines and size) keeps the first chart's choices and only fills in keys
 // the first did not have.
+// The totals line's word on every chart (user decisions 2026-11-29: the
+// readout says Total on every page; `All projects` until then), where a
+// page names it no other way.
+const TOTAL_LABEL = 'Total';
+
 const _pageSeriesColours = {};
 function assignSeriesColours(expanded) {
   const keys = Object.keys(expanded);
@@ -512,7 +517,7 @@ whenSettled(function () {
       const chartH = H - padT - padB;
       const DAY_MS = 86400000;
 
-      // ── Counts / Share (user decision 2026-10-24) ────────────────────────
+      // ── Count / Share (user decision 2026-10-24) ────────────────────────
       // Where the server names parts in data-chart-share (source_stats.chart
       // `share`), the Share radio redraws the chart as each part's
       // percentage of the record's total, one line per part. Nothing new
@@ -924,14 +929,14 @@ whenSettled(function () {
       // points key: its change leaves out what arrived in the window.
       let roBorn = {};
       // Nothing ticked in the picker (user decision 2026-10-24): an empty
-      // frame, in Counts and Share alike.
+      // frame, in Count and Share alike.
       let emptyChart = false;
       // ── Projection (user decisions 2026-11-16, Workshop Stats) ──────────
       // The All projects line's dashed continuation, from its newest point
       // to the end of the block after today's, at its own rate a day since
       // the previous block began (`start`, source_stats.chart
       // `projection`) — or since its first reading, if later. Wherever
-      // that line is drawn: alone or beside parts, in Counts or Share, Own
+      // that line is drawn: alone or beside parts, in Count or Share, Own
       // or With libraries; never for a part. The Projection checkbox turns
       // it on; the axis makes room for where it ends.
       let projData = null;
@@ -1118,10 +1123,6 @@ whenSettled(function () {
       const rightLabels = svg.querySelectorAll('.y-label-right');
       const legendLines = svg.querySelector('.legend-lines');
       const legendWords = svg.querySelector('.legend-words');
-      // What the left series IS, as the server named it in the legend — the
-      // readout and the table say the same word the chart does, rather than
-      // 'Lines' under a chart of open tasks.
-      const seriesName = (legendLines && legendLines.textContent) || 'Lines';
 
       // One series as path data. The pen LIFTS over a null rather than
       // bridging it: a project that left the log and came back did not hold a
@@ -2104,9 +2105,9 @@ whenSettled(function () {
             const code = r.code || (r.key === '' ? r.label : '');
             (r.key === '' ? tot : r.foot ? foot : parts).push([
               (on ? 'ch-f-line' : 'ch-f-line ch-off') + sum,
-              code ? `${sw}<span class="ch-code">${code}</span>`
+              code || r.twoLine ? `${sw}<span class="ch-code">${code}</span>`
                 : sw + r.label,
-              r.k, r.code && r.key !== ''
+              r.k, (r.code || r.twoLine) && r.key !== ''
                 ? [r.label, fmtShare(p[r.share])] : '',
               n, r.still]);
           });
@@ -2122,7 +2123,17 @@ whenSettled(function () {
             rows.push(['ch-f-words', 'Words', 'words']);
           }
         } else {
-          if (linesOn()) rows.push(['ch-f-lines', seriesName, 'total']);
+          // A chart with no rows' lines (a Size, the Atlas's Words) shows
+          // its one line as every page's Total row (user decision
+          // 2026-11-29): swatch, the word in bold, the figures. The
+          // measure's name stays on the axis.
+          if (linesOn()) {
+            rows.push(['ch-f-line ch-sum',
+                       '<span class="ch-swatch" style="background:'
+                       + 'var(--accent, #7c9ef5)"></span>'
+                       + `<span class="ch-code">${TOTAL_LABEL}</span>`,
+                       'total']);
+          }
           if (wordsOn()) rows.push(['ch-f-words', 'Words', 'words']);
         }
         const two = todayOn();
@@ -2549,7 +2560,7 @@ whenSettled(function () {
           // `Total` its exception).
           if (key === '') {
             const t = rowOf('');
-            return (t && t.dataset.seriesLabel) || seriesLabels[''] || 'Total';
+            return (t && t.dataset.seriesLabel) || seriesLabels[''] || TOTAL_LABEL;
           }
           const r = rowOf(key);
           // data-series-label: the row's name where the table's own cell is
@@ -2574,11 +2585,17 @@ whenSettled(function () {
         };
         const partCode = key => chartCodes[key] || rowCode(key);
         const coded = Object.keys(series).some(k => k !== '' && partCode(k));
-        const codeOf = key => key === '' ? (coded ? 'Total' : '')
+        // TWO LINES A ROW wherever the chart has rows' lines (user decision
+        // 2026-11-29; Workshop Stats' format, coded pages alone until
+        // then): the key line — swatch, code (blank where a row has none),
+        // figures — then the name, with its share at the right. The total
+        // stays one line, its word where a code goes.
+        const twoLine = Object.keys(series).some(k => k !== '');
+        const codeOf = key => key === '' ? (twoLine ? labelOf('') : '')
           : partCode(key);
-        if (coded) {
+        if (twoLine) {
           keyFloorHtml = [...Object.keys(series).map(partCode).filter(Boolean),
-                          'Total'].map(c =>
+                          labelOf('')].map(c =>
             `<span class="ch-swatch"></span><span class="ch-code">${c}</span>`);
           pinColumns();
         }
@@ -2724,6 +2741,7 @@ whenSettled(function () {
             });
             const row = key === '' ? null : rowOf(key);
             return { k, key, share, label: labelOf(key), code: codeOf(key),
+                     twoLine,
                      color: colourOf(key), drawn: drawn.includes(key),
                      // Below the Total: a row the table keeps in its
                      // footer — or, with no row, a coded part that takes
