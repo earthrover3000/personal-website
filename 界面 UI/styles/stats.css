@@ -103,7 +103,7 @@ body:has(#group-categories:not(:checked)) .stats-table tfoot tr.part-row td:firs
   color: var(--muted);
   margin: 0 0 0.8rem;
 }
-body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .section-bar { display: none; }
+body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #app-outline) .section-bar { display: none; }
 /* Aggregate row for projects hidden at this tier — sits last in tbody,
    not part of the sort, visually softened so it reads as "rest". */
 .stats-table tbody .others td { color: var(--muted); font-style: italic; }
@@ -162,21 +162,11 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 .stats-table tr.fold-hidden { display: none; }
 /* Expand-all / collapse-all button — injected by stats-table.js into the
    .group-toggle row (or its own row above the table when no group toggle
-   exists). Styled like the view-toggle pills; margin-left:auto pushes it to
-   the row's right edge (the containers are flex). */
-.fold-all {
-  margin-left: auto;
-  cursor: pointer;
-  padding: 0.2rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--muted);
-  font: inherit;
-  font-size: 0.8rem;
-  transition: border-color 0.15s, color 0.15s;
-}
-.fold-all:hover { color: var(--text); }
+   exists). The house pill (base.css, user decision 2026-11-29: "the same
+   style of pills SSOT"), an action, so never lit; margin-left:auto pushes
+   it to the row's right edge (the containers are flex). */
+.fold-all { margin-left: auto; transition: border-color 0.15s; }
+.fold-all:hover { border-color: var(--accent); }
 
 /* View toggle: pure-CSS swap between "date" and "block" columns.
    Both spans render server-side; the radio state hides one or the other
@@ -216,8 +206,8 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 :is(.chart-controls, .parts-controls)
   :is(.view-toggle:not(.segmented), .series-toggle) { gap: 0.25rem; }
 :is(.chart-controls, .parts-controls)
-  :is(.view-toggle, .series-toggle) label { font-size: 0.78rem;
-  padding: 0.12rem 0.42rem; }
+  :is(:is(.view-toggle, .series-toggle) label, .fold-all) {
+  font-size: 0.78rem; padding: 0.12rem 0.42rem; }
 /* The pills' row sits where it will once the bar moves into the chart's
    grid: padding, because a margin collapses into the heading's before the
    move and does not after it. */
@@ -395,10 +385,9 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
    (.year-nav) centred across the columns it steps. */
 .stats-table .blk-nav-row th { padding-top: 0.45rem; padding-bottom: 0.1rem; }
 .stats-table .blk-nav { justify-content: center; font-weight: normal; }
-/* …and Lines | Size above it shows one group of columns at a time (user
-   decision 2026-11-08): g-l the lines ones, g-s the bytes ones. */
-#code-outline:not(.show-size) .g-s,
-#code-outline.show-size .g-l { display: none; }
+/* …and the measure switch above it shows one group of columns at a time
+   (user decision 2026-11-08, Lines | Size): the rule is the outline's own,
+   written with its measures (source_stats.outline `_mode_css`). */
 /* The page's width, the spare shared equally by the five block columns
    (user decision 2026-11-15; as wide as its columns until then): every
    other column is held to its content (width: 1px, nowrap), so the spare
@@ -408,6 +397,11 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 #code-outline tr > :is(th, td):not([colspan]):not([class*="blk-"]) {
   width: 1px;
 }
+/* …and in Details the date columns take that spare instead, so the
+   columns before them never move between the views (user decision
+   2026-11-29: "the table shouldn't move"). */
+#code-outline tr > :is(th, td).g-dates:not([colspan]) { width: auto; }
+#code-outline .nav-ghost .year-nav { visibility: hidden; }
 /* The two number columns after Part are as wide in Lines as in Size
    (build_code_stats' sizers, user decision 2026-11-15): a little less
    padding beside them keeps the table inside the page. */
@@ -443,6 +437,14 @@ body:has(#group-categories:not(:checked)) :is(#project-outline, #app-outline) .s
 .parts-controls { display: flex; align-items: center; gap: 0.8rem;
   margin: 0.5rem 0; }
 .parts-controls > * { margin: 0; }
+/* The view row's group controls fill it, so Collapse all (margin-left:
+   auto) reaches its right edge (source_stats.outline, 2026-11-29). */
+.parts-view-row > .group-toggle { flex: 1; }
+/* Details' Date | Block | From today: the row's pills, no margin of its
+   own, so the row is one height in both views (2026-11-29). */
+.parts-controls .dates-only .view-toggle { margin: 0; }
+.parts-controls .dates-only label { font-size: 0.78rem;
+  padding: 0.12rem 0.42rem; }
 .parts-controls > [hidden] { display: none; }
 /* PROJECTION (user decisions 2026-11-26): the Total's projected figures
    in italics, still bold, as a Total's: grey here means "before its

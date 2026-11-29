@@ -264,6 +264,11 @@ whenSettled(function () {
   function getKey(row, col) {
     const td = row.children[COL_IDX[col]];
     if (!td) return '';
+    // A cell that names its own sort value (the outline's, whose figures
+    // read on two scales at once: source_stats.outline).
+    if (td.dataset && td.dataset.sortValue !== undefined) {
+      return Number(td.dataset.sortValue);
+    }
     const kind = COL_KIND[col];
     if (kind === 'bytes') return Number(td.dataset.bytes || 0);
     if (kind === 'num') {
@@ -372,7 +377,10 @@ whenSettled(function () {
   // A table with nothing to fold or sort has nothing to reflow it, and is
   // left free: Workshop Stats' Parts hides one group of columns at load
   // and shows it later, which a freeze would pin at zero width.
-  if (sections.length || headers.length) {
+  // Nor the outline (source_stats.outline): its switches show and hide
+  // whole groups of columns, which a freeze would pin at zero.
+  if ((sections.length || headers.length)
+      && !table.classList.contains('outline-table')) {
     const ths = table.querySelectorAll('thead th');
     const widths = Array.from(ths, th => th.getBoundingClientRect().width);
     ths.forEach((th, i) => { th.style.width = widths[i] + 'px'; });
