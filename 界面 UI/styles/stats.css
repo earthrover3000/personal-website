@@ -166,6 +166,11 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
    style of pills SSOT"), an action, so never lit; margin-left:auto pushes
    it to the row's right edge (the containers are flex). */
 .fold-all { margin-left: auto; transition: border-color 0.15s; }
+/* Drawn by the page, it holds the width of its longer word, so Collapse
+   all and Expand all are one width (source_stats.outline). */
+.fold-all[data-t] { display: inline-grid; justify-items: center; }
+.fold-all[data-t]::after { content: attr(data-t); height: 0;
+  overflow: hidden; visibility: hidden; }
 .fold-all:hover { border-color: var(--accent); }
 
 /* View toggle: pure-CSS swap between "date" and "block" columns.
@@ -440,6 +445,11 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 /* The view row's group controls fill it, so Collapse all (margin-left:
    auto) reaches its right edge (source_stats.outline, 2026-11-29). */
 .parts-view-row > .group-toggle { flex: 1; }
+/* The section bars' two controls together at the row's right, Group by
+   category just left of Collapse all (user decision 2026-11-29): the
+   first of them takes the spare, the second sits beside it. */
+.parts-view-row > .group-toggle > :first-child { margin-left: auto; }
+.parts-view-row > .group-toggle > .series-toggle + .fold-all { margin-left: 0; }
 /* Details' Date | Block | From today: the row's pills, no margin of its
    own, so the row is one height in both views (2026-11-29). */
 .parts-controls .dates-only .view-toggle { margin: 0; }

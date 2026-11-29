@@ -216,10 +216,13 @@ whenSettled(function () {
   // gets it without templating changes: into the .group-toggle row when one
   // exists, else into a fresh row above the table. Not at all on a table
   // with no sections (Workshop Stats' Parts): nothing there folds.
-  const foldBtn = document.createElement('button');
+  // A page may draw the button itself, from the first paint (the
+  // outline, source_stats.outline): take that one up.
+  const drawn = document.querySelector('.fold-all');
+  const foldBtn = drawn || document.createElement('button');
   foldBtn.type = 'button';
   foldBtn.className = 'fold-all';
-  if (sections.length) {
+  if (sections.length && !drawn) {
     let host = document.querySelector('.group-toggle');
     if (!host) {
       host = document.createElement('div');
@@ -238,7 +241,8 @@ whenSettled(function () {
     const anyCollapsed = sections.some(s => s.collapsed);
     foldBtn.textContent = anyCollapsed ? 'Expand all' : 'Collapse all';
     // Folding is meaningless while flattened — hide the button with the bars.
-    foldBtn.style.display = grouped ? '' : 'none';
+    // Hidden, not removed: its place stays, so nothing beside it moves.
+    foldBtn.style.visibility = grouped ? '' : 'hidden';
   }
 
   sections.forEach(s => {
