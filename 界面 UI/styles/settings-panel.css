@@ -1,0 +1,51 @@
+/* settings-panel.css — the ⚙️ SETTINGS panel's look, every app's
+   (page-widgets/settings-panel.js; user decision 2026-11-30: one file, so
+   a page that is not built, the Setup Companion, links the same rules a
+   built page inlines). Two parts, each between its markers: the floating
+   panel (edit-mode.js `openPopover`), which docs.css @imports, and the
+   gear and the panel's rows (index_page SETTINGS_STYLE). index_page
+   reads both parts out of this file, never a copy. */
+
+/* @popover */
+/* The floating panel (edit-mode.js `openPopover`): over the page, never in
+   it, so opening it pushes nothing. */
+.edit-popover { position: absolute; z-index: 50; min-width: 16rem;
+  max-width: min(32rem, calc(100vw - 16px)); max-height: 60vh;
+  overflow: auto; padding: 0.6rem 0.8rem; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); font-size: 0.9rem; }
+.edit-popover .pop-field { display: flex; flex-direction: column;
+  gap: 0.15rem; margin: 0 0 0.5rem; }
+.edit-popover .pop-field:last-child { margin-bottom: 0; }
+.edit-popover .pop-label { font-size: 0.78rem; color: var(--muted); }
+.edit-popover input, .edit-popover textarea, .edit-popover select {
+  font: inherit; color: var(--text); background: var(--bg, transparent);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 0.2rem 0.4rem; }
+.edit-popover label.pick { display: block; padding: 0.1rem 0; }
+.edit-popover .picks-group { display: block; font-weight: 600;
+  margin-top: 0.3rem; }
+/* @end popover */
+
+/* @settings */
+    button.settings-btn { background: none; border: 0; padding: 0;
+      font: inherit; font-size: var(--crumb-font); cursor: pointer;
+      line-height: inherit; }
+    .edit-popover .pop-note { font-size: 0.8rem; color: var(--muted);
+                              margin: 0.4rem 0 0; max-width: 18rem; }
+    .edit-popover .pop-switch { display: flex; align-items: center;
+                                gap: 0.4rem; cursor: pointer; }
+    .edit-popover button.linkish { background: none; border: 0; padding: 0;
+      font: inherit; color: var(--accent); cursor: pointer; }
+    .edit-popover button.linkish:hover { text-decoration: underline; }
+    /* The export: apart from the switch above it, greyed out while
+       locked. */
+    .edit-popover .pop-export { margin-top: 0.8rem; padding-top: 0.6rem;
+                                border-top: 1px solid var(--border); }
+    /* …and none of that when the export is the panel's first row. */
+    .edit-popover .pop-fields > .pop-export:first-child { margin-top: 0;
+                                padding-top: 0; border-top: 0; }
+    .edit-popover .pop-export button.linkish:disabled {
+      color: var(--muted); cursor: default; text-decoration: none;
+      opacity: 0.4; }
+/* @end settings */

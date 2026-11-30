@@ -34,6 +34,14 @@
 // Noticeboard's push channel): `window.versionCheck.now()` checks at once,
 // so a page that hears of a build asks then rather than at its next tick;
 // `data-interval="<seconds>"` slows the tick to a backup for such a page.
+//
+// …AND `data-push`, FOR A PAGE THAT LISTENS ITSELF (user decision
+// 2026-11-30: "any tablet pages should be able to push updates this way,
+// SSOT"): the widget holds the board feed's stream (/board-data/stream)
+// and checks at once on its `version` topic, which every build and every
+// push to the vault announce. A page served straight from the vault names
+// its version as /board-data/page-version?surface=<key> (board_feed
+// page_version), a fingerprint of the files it reads.
 (function () {
   var script = document.currentScript;
   if (!script || !script.src || !window.fetch) return;
@@ -62,11 +70,32 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (v) {
         if (!v || !v.fp) return;
-        if (baseline === null) { baseline = v.fp; return; }
+        if (baseline === null) { baseline = v.fp; stamp(v.at); return; }
         if (v.fp !== baseline) showPill();
       })
       .catch(function () { /* offline / flaky — next tick retries */ });
   }
+
+  // "UPDATED … AGO" (user decision 2026-11-30: "also show me an updated
+  // x time ago, SSOT"): a page that holds an element marked
+  // `data-version-at` gets the time its version was made — the version
+  // file's `at` — as relative-time.js words, re-worded every second as
+  // the Noticeboard's "refreshed …" is, so the seconds count up.
+  var atEl = document.querySelector('[data-version-at]');
+  function stamp(at) {
+    if (!atEl || !at) return;
+    var t = document.createElement('time');
+    t.className = 'relative-time';
+    t.setAttribute('datetime', at);
+    t.title = new Date(at).toLocaleString();
+    atEl.replaceChildren('updated ', t);
+    render();
+  }
+  function render() {
+    if (atEl && window.relativeTime) window.relativeTime.render(atEl);
+  }
+  window.addEventListener('relativeTimeReady', render);
+  window.setInterval(render, 1000);
 
   function stop() { window.clearInterval(timer); timer = undefined; }
   function sync() {
@@ -134,4 +163,15 @@
   window.versionCheck = { now: check };
   sync();
   document.addEventListener('visibilitychange', sync);
+  // data-push: hear the feed's `version` topic and check then. EventSource
+  // reconnects by itself; on (re)connecting the feed sends every topic,
+  // `version` with them, which is the catch-up after a sleep.
+  if (script.hasAttribute('data-push') && window.EventSource) {
+    var src = new EventSource('/board-data/stream');
+    src.onmessage = function (e) {
+      var m;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m && m.topic === 'version') check();
+    };
+  }
 })();

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48dGV4dCB4PSI1MiIgeT0iNDkiIGZvbnQtc2l6ZT0iOTAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIj7wn5u4PC90ZXh0Pjwvc3ZnPgo=">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title></title>
+<!-- THE OUTER FRAME (framed.js says why): one iframe, the whole window,
+     holding the page named by ?page= (a path on this site). It follows
+     the page: its title, its icon, and the address it has moved to, so
+     the bar and a bookmark always name the page inside. Themed as the
+     page is, so nothing light shows between loads. -->
+<script src="theme-init.js"></script>
+<script src="sun-theme.js"></script>
+<link rel="stylesheet" href="../styles/base.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden;
+               background: var(--bg); }
+  iframe { display: block; border: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<iframe id="page" title="Page"></iframe>
+<script>
+(() => {
+  const f = document.getElementById('page');
+  const page = new URLSearchParams(location.search).get('page') || '';
+  // A path on this site only: never another site in the frame.
+  if (!page.startsWith('/') || page.startsWith('//')) {
+    document.body.textContent = 'No page to show.';
+    return;
+  }
+  f.src = page;
+  const sync = () => {
+    try {
+      const w = f.contentWindow, d = f.contentDocument;
+      document.title = d.title;
+      const at = w.location.pathname + w.location.search + w.location.hash;
+      const u = new URL(location.href);
+      if (u.searchParams.get('page') !== at) {
+        u.searchParams.set('page', at);
+        history.replaceState(null, '', u);
+      }
+      const icon = d.querySelector('link[rel~="icon"]');
+      let mine = document.querySelector('link[rel~="icon"]');
+      if (icon && (!mine || mine.href !== icon.href)) {
+        if (!mine) { mine = document.createElement('link'); mine.rel = 'icon';
+                     document.head.append(mine); }
+        mine.href = icon.href;
+      }
+    } catch (e) { /* not this site's page: leave the frame as it is */ }
+  };
+  f.addEventListener('load', () => {
+    sync();
+    try {
+      f.contentWindow.addEventListener('hashchange', sync);
+      const t = f.contentDocument.querySelector('title');
+      if (t) new MutationObserver(sync).observe(t, { childList: true,
+                                                     characterData: true,
+                                                     subtree: true });
+    } catch (e) { /* not ours */ }
+  });
+})();
+</script>
+</body>
+</html>

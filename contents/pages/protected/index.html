@@ -331,9 +331,17 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
 @media (max-width: 900px) {
   body.with-sidebar,
   body.with-sidebar.sidebar-shut { padding-left: 3rem; }
-  .sidebar { box-shadow: 4px 0 16px rgb(0 0 0 / 0.2); }
+  /* …and BELOW THE TITLE ROWS (user decision 2026-11-30: "the stages
+     should not cover the title rows if the screen is not wide enough"):
+     the drawer and its backdrop start at --sidebar-top, which the page
+     sets to where its title rows end on screen (0 once they have
+     scrolled away), with --sidebar-pad its own top padding there (the
+     ☰ is not beside it); unset, the window's top, as before. */
+  .sidebar { box-shadow: 4px 0 16px rgb(0 0 0 / 0.2);
+             top: var(--sidebar-top, 0);
+             padding-top: var(--sidebar-pad, var(--edge-y)); }
   body.with-sidebar:not(.sidebar-shut) .sidebar-backdrop {
-    display: block; position: fixed; inset: 0; z-index: 39;
+    display: block; position: fixed; inset: var(--sidebar-top, 0) 0 0 0; z-index: 39;
     background: rgb(0 0 0 / 0.35);
   }
 }
@@ -425,6 +433,15 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
    a link, a control, a future one — measures --crumb-h like the crumbs. */
 .crumb-line, .crumb-line .head-controls { line-height: var(--crumb-h); }
 .head-controls > button { margin-block: -0.15rem; }
+/* A head control drawn as its glyph alone: the Noticeboard's 🔄 and the
+   ↗️ full-screen button (page-widgets/fullscreen.js), every page's. */
+.fs-toggle { all: unset; cursor: pointer; color: var(--accent);
+             font-size: 1.05rem; line-height: 1; padding: 0 0.15rem; }
+.fs-toggle[hidden] { display: none; }
+.fs-toggle:hover { opacity: 0.75; }
+/* "updated … ago" (tablet.js, version-check.js), at the head of the
+   trail line's right end. */
+.version-at { color: var(--muted); font-size: var(--crumb-font); }
 /* THE WAY UP from a page, in the same slot (user decision 2026-10-19): the
    five part stats pages' `Workshop Stats 📊` (source_stats.page,
    `workshop_link`). Trail-sized and accent like the crumbs it shares the
@@ -1795,7 +1812,7 @@ a.app-card:hover {
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb"><a href="home/">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Protected Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">26,099 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-11-30T06:35:44Z" title="2026-11-30 06:35 UTC" class="relative-time">2026-11-30</time></p>
+<p class="head-meta"><a href="site-stats/">26,117 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-11-30T22:53:21Z" title="2026-11-30 22:53 UTC" class="relative-time">2026-11-30</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

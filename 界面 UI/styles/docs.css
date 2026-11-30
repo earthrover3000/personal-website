@@ -2,6 +2,7 @@
    Layered on top of base.css — theme tokens, body, h1, .head-meta,
    .container live there. This file owns the docs-specific
    surfaces: TOC, content sections, tables, edit-mode controls. */
+@import url("settings-panel.css");
 
 /* ---- Doc-specific theme tokens (status-pill tag colours) ----
    Each pair via light-dark(light, dark); follows `color-scheme` (set on :root
@@ -596,24 +597,8 @@ div.sealed-value:has(> .sealed-bar) { display: flex;
   padding: 0.14em 0.32em; }
 .sealed-value:has(> .sealed-bar)::before { left: 0; top: 0; }
 .sealed-value:has(> .sealed-bar)::after { right: 0; bottom: 0; }
-/* The floating panel (edit-mode.js `openPopover`): over the page, never in
-   it, so opening it pushes nothing. */
-.edit-popover { position: absolute; z-index: 50; min-width: 16rem;
-  max-width: min(32rem, calc(100vw - 16px)); max-height: 60vh;
-  overflow: auto; padding: 0.6rem 0.8rem; background: var(--surface);
-  border: 1px solid var(--border); border-radius: 6px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); font-size: 0.9rem; }
-.edit-popover .pop-field { display: flex; flex-direction: column;
-  gap: 0.15rem; margin: 0 0 0.5rem; }
-.edit-popover .pop-field:last-child { margin-bottom: 0; }
-.edit-popover .pop-label { font-size: 0.78rem; color: var(--muted); }
-.edit-popover input, .edit-popover textarea, .edit-popover select {
-  font: inherit; color: var(--text); background: var(--bg, transparent);
-  border: 1px solid var(--border); border-radius: 4px;
-  padding: 0.2rem 0.4rem; }
-.edit-popover label.pick { display: block; padding: 0.1rem 0; }
-.edit-popover .picks-group { display: block; font-weight: 600;
-  margin-top: 0.3rem; }
+/* The floating panel (edit-mode.js `openPopover`): settings-panel.css,
+   @imported at the top of this file. */
 .add-item-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 0; transition: transform 0.1s, color 0.1s; }
 .add-item-btn:hover { color: var(--accent); }
 .add-item-btn:active { transform: scale(0.94); }
