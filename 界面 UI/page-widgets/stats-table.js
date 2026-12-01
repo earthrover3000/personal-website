@@ -631,9 +631,11 @@ whenSettled(function () {
       const starts = solMs.map(localDayMs).sort((a, b) => a - b);
       const years = [];
       for (let i = 0; i + 1 < starts.length; i++) {
-        // From the first point's year to today's; named by its last day's
-        // calendar year (Dec 21 2025 → Dec 20 2026 is 2026).
-        if (starts[i + 1] <= firstDataDay || starts[i] > todayDay) continue;
+        // From the first point's year to the one after today's, offered
+        // even while empty (user decision 2026-12-01); named by its last
+        // day's calendar year (Dec 21 2025 → Dec 20 2026 is 2026).
+        if (starts[i + 1] <= firstDataDay
+            || (i > 0 && starts[i - 1] > todayDay)) continue;
         years.push({
           startMs: starts[i], endMs: starts[i + 1],
           name: isoOf(starts[i + 1] - DAY_MS).slice(0, 4),
@@ -3028,7 +3030,8 @@ whenSettled(function () {
       }
 
       // ── Year navigation: ‹ 2026 › ─────────────────────────────────────
-      // Steps `years`; each arrow greys out at the first/last year with data.
+      // Steps `years`; ‹ greys out at the first year with data, › at the
+      // year after today's.
       if (yr) {
         // The server's whole-history date labels would mislabel a year.
         svg.querySelectorAll('.x-date-fallback').forEach(el => el.remove());
