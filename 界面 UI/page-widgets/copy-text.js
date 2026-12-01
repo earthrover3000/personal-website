@@ -1,5 +1,5 @@
 // copy-text.js — copy text to the clipboard from a plain-JS page, said once
-// (2026-11-15). The plain-script twin of app-shell-react's clipboard.ts:
+// (2026-11-15). The plain-script twin of react-shell's clipboard.ts:
 // the same two steps, for pages that are not React builds.
 //
 // `navigator.clipboard` exists only in a SECURE CONTEXT (https, localhost).
