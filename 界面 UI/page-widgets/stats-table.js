@@ -935,13 +935,6 @@ whenSettled(function () {
       // graph; the rest read in grey, and a click on a row ticks it. Empty
       // on a chart with no series, which keeps its single Lines row.
       let roRows = [], roHideOff = false;
-      // THE TOTAL'S MEMBERS' VALUES, point by point (fillReadout), so its
-      // change leaves out a row's first appearance (`arrivals`, below).
-      let roMembers = [];
-      // Each readout row's arrivals so far, point by point (a part's
-      // projects' first counts, `born` from source_stats.chart), by its
-      // points key: its change leaves out what arrived in the window.
-      let roBorn = {};
       // Nothing ticked in the picker (user decision 2026-10-24): an empty
       // frame, in Count and Share alike.
       let emptyChart = false;
@@ -1889,30 +1882,25 @@ whenSettled(function () {
       // point is a sleep day, so `24h` is the day's change over the day
       // before, and `today` is not drawn. The [from, to] pair per point
       // (span24, spanToday) is built with the points, in loadPoints.
-      // A PROJECT'S FIRST DAY IS ITS BASELINE, NOT GROWTH (user decision
-      // 2026-11-28: "the first day a project is created … count the first
-      // day as existing"): a row with no reading at a window's start reads
-      // a dash there (null, above), and the Total it sits in counts its
-      // lines as already there at the start — so the Total's change is
-      // its rows' changes, never a new project's whole count.
+      // WHAT IS NEW IS GROWTH ON THE DAY IT IS CREATED (user decisions
+      // 2026-12-03, reversing 2026-11-28's baseline: "it should be
+      // counted as if it's written all in the date where it's created"):
+      // a new project's first count is its part's change that day, and a
+      // row with no reading at a window's start reads its whole count
+      // there, in brackets — the next day it is the 24h's, and today's a
+      // plain change. The Total counts both. workshop.change, the
+      // Noticeboard card's, agrees.
       const isTotal = key => key === 'total'
         || roRows.some(r => r.key === '' && r.k === key);
-      const bornIn = (born, span) => (born
-        ? (born[span[1]] || 0) - (born[span[0]] || 0) : 0);
-      // What arrived inside the window: a member with no reading at its
-      // start (a whole new part), and each member's new projects.
-      const arrivals = span => roMembers.reduce((sum, { vals, born }) => {
-        const a = vals[span[0]], b = vals[span[1]];
-        return sum + (a == null && b != null ? b : 0)
-          + (a == null ? 0 : bornIn(born, span));
-      }, 0);
+      // A part's first reading inside the window (not the Total's).
+      const firstIn = (span, key) => !!span && !isTotal(key)
+        && points[span[0]][key] == null && points[span[1]][key] != null;
       const change = (span, key) => {
         if (!span) return null;
-        let a = points[span[0]][key];
+        const a = points[span[0]][key];
         const b = points[span[1]][key];
+        if (firstIn(span, key)) return b;
         if (a == null || b == null) return null;
-        if (isTotal(key)) a += arrivals(span);
-        else a += bornIn(roBorn[key], span);
         return b - a;
       };
       const deltaAt = (i, key) => change(span24[i], key);
@@ -1923,10 +1911,13 @@ whenSettled(function () {
       // there, and the column stays put on a hover.
       const todayOn = () => !dayGranular
         || (points.length > 0 && !!points[points.length - 1].live);
-      const fmtTodayText = (i, k) => {
-        const d = todayAt(i, k);
-        return d === null ? DASH : fmtDelta(d);
-      };
+      // A change as the readout writes it: a part's first reading in
+      // the window is its count, in brackets, unsigned (as the table's
+      // first block, `blk-first`).
+      const changeText = (span, k, d) => d === null ? DASH
+        : firstIn(span, k) ? `(${fmtCount(d)})` : fmtDelta(d);
+      const fmtTodayText = (i, k) =>
+        changeText(spanToday[i], k, todayAt(i, k));
 
       // ── Pinned value columns ──────────────────────────────────
       // Counts are not all the same width (41,578 → 115,793), so an auto track
@@ -1975,11 +1966,9 @@ whenSettled(function () {
       const LN_MULT = '(×10⁻³)';
       const lnChange = (span, key) => {
         if (!span) return DASH;
-        let u = points[span[0]][key];
+        const u = points[span[0]][key];
         const v = points[span[1]][key];
         if (!(v > 0) || !(u > 0)) return DASH;
-        if (isTotal(key)) u += arrivals(span);
-        else u += bornIn(roBorn[key], span);
         const n = Math.round(1000 * (Math.log(v) - Math.log(u)));
         return n === 0 ? '0' : (n > 0 ? '+' : '−') + Math.abs(n);
       };
@@ -2176,7 +2165,8 @@ whenSettled(function () {
             `<span class="ch-val">${ln ? lnHtml(p[k]) : fmtCount(p[k])}` +
             '</span>' +
             `<span class="ch-val ch-d">${ln ? lnD
-              : d === null ? DASH : fmtDelta(d)}` +
+              : proj ? (d === null ? DASH : fmtDelta(d))
+              : changeText(span24[i], k, d)}` +
             '</span>' +
             (two ? `<span class="ch-val ch-d">${proj || still ? DASH
               : ln ? lnTodayText(i, k) : fmtTodayText(i, k)}</span>` : '') +
@@ -2472,8 +2462,7 @@ whenSettled(function () {
         const all = { total: rawPoints.map(p => p.total), words: rawPoints.map(p => p.words) };
         const expanded = {};
         for (const key of Object.keys(series)) {
-          expanded[key] = { total: expand(series[key].lines), words: expand(series[key].words),
-                            born: series[key].born ? expand(series[key].born) : null };
+          expanded[key] = { total: expand(series[key].lines), words: expand(series[key].words) };
         }
         // Each footprint part's line With libraries, against the same raw
         // snapshots; `countsOf` is a part's count in whichever is on.
@@ -2627,10 +2616,6 @@ whenSettled(function () {
           for (const key of Object.keys(expanded)) {
             expanded[key].total[L] = typeof v[key] === 'number' ? v[key] : null;
             expanded[key].words[L] = null;
-            // Arrivals carry on into the live point: none are read live.
-            if (expanded[key].born) {
-              expanded[key].born[L] = L > 0 ? expanded[key].born[L - 1] : null;
-            }
           }
         };
         function show(key) {
@@ -2732,22 +2717,10 @@ whenSettled(function () {
           const keys = [...new Set(order)]
             .filter(k => k === '' || (expanded[k] && listed(k)));
           const grand = pick(all.total);
-          // The Total's members — the parts that share it, else every
-          // series — in counts, for `arrivals`; none under Share.
-          roMembers = shareOn() ? []
-            : (shareSet.size ? [...shareSet] : Object.keys(series))
-              .filter(m => expanded[m]).map(m => ({
-                vals: pick(expanded[m].total),
-                born: expanded[m].born ? pick(expanded[m].born) : null }));
-          roBorn = {};
           roRows = keys.map((key, n) => {
             const k = 'r' + n;
             const vals = shareOn() && !shareSet.has(key) ? null
               : pick(valuesOf(key));
-            if (!shareOn() && key !== '' && expanded[key]
-                && expanded[key].born) {
-              roBorn[k] = pick(expanded[key].born);
-            }
             const share = !shareOn() && key !== '' && shareSet.has(key)
               ? 'rs' + n : '';
             points.forEach((q, i) => {

@@ -59,6 +59,11 @@
     discard: () => render(),
   });
 
+  // The page's Links tab (plan-links.js, user decision 2026-12-03). A
+  // page built before the tab has no such script, and saves only the
+  // two halves it always did.
+  const Links = window.PlanLinks || null;
+
   // Ordering + numbering come from the shared plan-order engine (loaded as a
   // <script> just before this one), so the page and the launchpad plan manager
   // stay in lockstep. Hard dependency, like js-yaml.
@@ -80,11 +85,22 @@
 
   // Mnemonic section letters keyed by section id, in the SAME order as the
   // launchpad (dev section first, then structure) so the two index identically.
-  function secLetterMap() {
+  function rawLetterMap() {
     const taken = [];
     const m = { dev: PlanOrder.sectionLetter(DEV_SECTION, taken) };
     ((structureData && structureData.sections) || []).forEach(sec => {
       m[sec.id] = PlanOrder.sectionLetter(sec.title || sec.id, taken);
+    });
+    return m;
+  }
+
+  // …each under the Plan tab's head, P.U (plan-order TABS, user decision
+  // 2026-12-03): every number this tab draws starts there, so none is the
+  // same as a number on the Links tab (L.U).
+  function secLetterMap() {
+    const m = rawLetterMap();
+    Object.keys(m).forEach(k => {
+      m[k] = PlanOrder.tabNumber(PlanOrder.TABS.plan, m[k]);
     });
     return m;
   }
@@ -99,6 +115,7 @@
   let structureData = null;
   let entriesData = null;
   let devData = null;
+  let linksData = {};     // <id>-links.yaml as last saved ({} when none)
   // The entries doc EXACTLY as parsed, kept so the save path can carry
   // forward keys that never rendered — see PC.carryForwardUnrendered.
   let loadedEntries = null;
@@ -168,12 +185,14 @@
   const DATA_BASE = window.PLAN_DATA_BASE || 'plans/';
 
   async function fetchYamlFiles() {
-    const [structRes, entriesRes, devRes, builtRes, pvRes] = await Promise.all([
+    const [structRes, entriesRes, devRes, builtRes, pvRes, linksRes] = await Promise.all([
       fetch(`plans/${APP_PLAN_ID}-structure.yaml`),
       fetch(`${DATA_BASE}${APP_PLAN_ID}-entries.yaml`),
       fetch(`${DATA_BASE}${APP_PLAN_ID}-dev.yaml`),
       fetch('plans/built-pages.json').catch(() => null),
       fetch('plans/plan-versions.json').catch(() => null),
+      Links ? fetch(`${DATA_BASE}${APP_PLAN_ID}-links.yaml`)
+        .catch(() => null) : null,
     ]);
     if (!structRes.ok) {
       throw new Error(`Failed to load ${APP_PLAN_ID}-structure.yaml from plans/`);
@@ -206,10 +225,17 @@
         // check (plan_write `base`).
         const entriesText = await entriesRes.text();
         const devText = await devRes.text();
+        // No links file is no links yet: plan_write makes it on the
+        // first save, from an empty base.
+        const linksText = linksRes && linksRes.ok ? await linksRes.text()
+          : '';
+        const texts = { entries: entriesText, dev: devText };
+        if (Links) texts.links = linksText;
         return {
           entries: jsyaml.load(entriesText) || {},
           dev: jsyaml.load(devText) || { sections: [] },
-          texts: { entries: entriesText, dev: devText },
+          links: jsyaml.load(linksText) || {},
+          texts: texts,
         };
       })()),
       manifest: manifest,
@@ -224,6 +250,7 @@
       structureData = data.structure;
       entriesData = data.entries;
       devData = data.dev;
+      linksData = data.links;
       loadedEntries = JSON.parse(JSON.stringify(data.entries || {}));
       baseTexts = data.texts;
       manifestMeta = data.manifest || manifestMeta;
@@ -283,6 +310,13 @@
     // And numbered as the engine numbers this plan (see checkNumbering).
     PC.checkNumbering({ structure: structureData, entries: entriesData,
                         dev: devData, devTitle: DEV_SECTION });
+    // The Links tab, over the same sections (drawn afresh on Discard too).
+    if (Links) Links.load({ letters: rawLetterMap(), devTitle: DEV_SECTION,
+                            sections: (structureData
+                                       && structureData.sections) || [] },
+                          linksData);
+    // An entry's address lands on the Plan tab even if Links was open.
+    if (Links) Links.planForHash();
   }
 
   // ---- TOC ----
@@ -705,6 +739,7 @@
       PC.beginExtract();
       const body = { base: baseTexts, entries: extractEntries(),
                      dev: extractDevData() };
+      if (Links) body.links = Links.extract();
       reportEmptyEntries();
       try {
         const res = await fetch('/plan-write/'
@@ -719,7 +754,7 @@
                                          + res.status));
         }
         baseTexts = data;
-        keepAsSaved(body.entries, body.dev);
+        keepAsSaved(body.entries, body.dev, body.links);
         saveState('Saved ✓');
         return true;
       } catch (e) {
@@ -731,9 +766,13 @@
   }
 
   // What Discard draws from: the plan as last saved.
-  function keepAsSaved(entries, dev) {
+  function keepAsSaved(entries, dev, links) {
     entriesData = JSON.parse(JSON.stringify(entries));
     devData = JSON.parse(JSON.stringify(dev));
+    if (links) {
+      linksData = JSON.parse(JSON.stringify(links));
+      if (Links) Links.keepAsSaved(linksData);
+    }
   }
 
   // ---- Save to file ----
@@ -745,12 +784,18 @@
     PC.beginExtract();
     const currentEntries = extractEntries();
     const currentDev = extractDevData();
+    const currentLinks = Links ? Links.extract() : null;
     reportEmptyEntries();
-    keepAsSaved(currentEntries, currentDev);
+    keepAsSaved(currentEntries, currentDev, currentLinks);
     const entriesYaml = jsyaml.dump(currentEntries, { lineWidth: -1, quotingType: '"', forceQuotes: false });
     const devYaml = jsyaml.dump(currentDev, { lineWidth: -1, quotingType: '"', forceQuotes: false });
     downloadFile(`${APP_PLAN_ID}-entries.yaml`, entriesYaml, 'application/x-yaml');
     setTimeout(() => downloadFile(`${APP_PLAN_ID}-dev.yaml`, devYaml, 'application/x-yaml'), 300);
+    if (currentLinks) {
+      const linksYaml = jsyaml.dump(currentLinks, { lineWidth: -1 });
+      setTimeout(() => downloadFile(`${APP_PLAN_ID}-links.yaml`, linksYaml,
+                                    'application/x-yaml'), 600);
+    }
     return true;
   }
 

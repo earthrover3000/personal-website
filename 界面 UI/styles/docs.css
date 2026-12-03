@@ -696,3 +696,25 @@ h2.section-title > .section-chevron { bottom: 0.3rem; }
 /* ---- Groups (app-list style) ---- */
 .group { margin-bottom: 2rem; counter-increment: g; counter-reset: s; }
 .group > h2.section-title::before { content: counter(g) ". "; }
+
+/* ---- The Links tab (plan-links.js, user decision 2026-12-03) ----
+   One list per plan section: a link, then its note, muted. Editing turns
+   each row into its three fields and its ↑ ↓ ✕, the add button under it
+   worn as the entries' ➕ Add item is. */
+.link-list { list-style: none; padding-left: 0; margin: 0 0 0.6rem; }
+.link-row { padding: 0.25rem 0; }
+.link-note { color: var(--muted); }
+.link-row.editing { display: flex; flex-wrap: wrap; gap: 0.4rem;
+                    align-items: center; }
+.link-row.editing input {
+  font: inherit; font-size: 0.9rem; color: var(--text);
+  background: transparent; border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.2rem 0.4rem;
+}
+.link-row.editing .link-title { flex: 1 1 10rem; }
+.link-row.editing .link-url { flex: 2 1 14rem; }
+.link-row.editing .link-note { flex: 2 1 12rem; }
+.link-btn, .add-link { background: none; border: none; color: var(--muted);
+                       cursor: pointer; font-size: 0.85rem; padding: 0 0.2rem; }
+.link-btn:hover, .add-link:hover { color: var(--accent); }
+.link-btn:disabled { opacity: 0.3; cursor: default; }

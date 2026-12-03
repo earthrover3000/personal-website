@@ -816,11 +816,22 @@
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
     if (!h.startsWith(ENTRY_HASH)) return;
     const want = h.slice(ENTRY_HASH.length).replace(/\.$/, '') + '.';
-    const li = [...document.querySelectorAll('section li')].find(x => {
-      const n = x.querySelector(':scope > .num');
-      return n && n.textContent.trim() === want;
-    });
+    const find = (num) => [...document.querySelectorAll('section li')]
+      .find(x => {
+        const n = x.querySelector(':scope > .num');
+        return n && n.textContent.trim() === num;
+      });
+    // A number written before the tab head (`#entry-U.2.1`, before
+    // 2026-12-03) is the Plan tab's: P.U.2.1 now (plan-order TABS).
+    const P = window.PlanOrder;
+    const li = find(want) || (P && P.TABS
+      ? find(P.tabNumber(P.TABS.plan, want)) : null);
     if (!li) return;
+    // On a tab not on screen (the plan page's Plan / Links): open it.
+    const panel = li.closest('[hidden]');
+    const tab = panel && panel.id
+      && document.querySelector('.tabs [data-view="' + panel.id + '"]');
+    if (tab) tab.click();
     clearSelection();
     _selected = li;
     li.classList.add('selected');

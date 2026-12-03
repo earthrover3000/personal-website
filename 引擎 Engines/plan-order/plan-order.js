@@ -304,6 +304,17 @@
     return '?';
   }
 
+  // THE TAB HEAD (user decision 2026-12-03): a plan page has two tabs, the
+  // plan and its links, and a number names its tab first — P.U.2.1 is an
+  // entry, L.U.2.1 a link — so no number on the page means two things.
+  // `tabNumber` is the one place a section's number is composed. A reader
+  // with one tab only and keys built from the segments (Agenda's Planner)
+  // asks for no head (`buildModel`'s `tab: ''`).
+  var TABS = { plan: 'P', links: 'L' };
+  function tabNumber(tab, letter) {
+    return tab ? tab + '.' + letter : String(letter);
+  }
+
   // ---- numbering primitives (shared by buildModel and the browser renumber) --
   // counters[0] is the section number; counters[1..4] track h3..h6. A heading at
   // level L bumps counters[L-2], clears deeper levels, and becomes the active
@@ -366,6 +377,8 @@
     var dev = opts.dev || { sections: [] };
     var devTitle = opts.devTitle || '🔧 Development';
     var doLeafSort = !!opts.leafSort;
+    // The tab head every number starts with (see TABS); '' for none.
+    var tab = opts.tab == null ? TABS.plan : opts.tab;
     // Leave out nodes planned on a page of their own (plannedElsewhere) —
     // the site map's rule, asked for by plan id via plan_page.model_options.
     var doHide = !!opts.hidePlannedElsewhere;
@@ -468,7 +481,7 @@
     }
 
     // ---- Development section (first) ----------------------------------------
-    var devKey = sectionLetter(devTitle, sectionTaken);
+    var devKey = tabNumber(tab, sectionLetter(devTitle, sectionTaken));
     rows.push({
       type: 'devSection', level: 2, number: devKey,
       id: 'dev', title: devTitle, doc: 'dev', ownerKind: 'devHeader',
@@ -491,7 +504,8 @@
 
     // ---- structure sections --------------------------------------------------
     ((structure && structure.sections) || []).forEach(function (sec) {
-      var secKey = sectionLetter(sec.title != null ? sec.title : sec.id, sectionTaken);
+      var secKey = tabNumber(tab, sectionLetter(
+        sec.title != null ? sec.title : sec.id, sectionTaken));
       var ctx = { counters: [secKey, 0, 0, 0, 0], activeDepth: 0 };
       var row = {
         type: 'section', level: 2, number: secKey,
@@ -530,6 +544,8 @@
     entriesKeyFor: entriesKeyFor,
     displayName: displayName,
     sectionLetter: sectionLetter,
+    TABS: TABS,
+    tabNumber: tabNumber,
     slugify: slugify,
     headingNumber: headingNumber,
     itemNumber: itemNumber,
