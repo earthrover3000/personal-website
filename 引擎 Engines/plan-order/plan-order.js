@@ -304,12 +304,14 @@
     return '?';
   }
 
-  // THE TAB HEAD (user decision 2026-12-03): a plan page has two tabs, the
-  // plan and its links, and a number names its tab first — P.U.2.1 is an
-  // entry, L.U.2.1 a link — so no number on the page means two things.
-  // `tabNumber` is the one place a section's number is composed. A reader
-  // with one tab only and keys built from the segments (Agenda's Planner)
-  // asks for no head (`buildModel`'s `tab: ''`).
+  // THE TAB HEAD (user decisions 2026-12-03): a plan page has two tabs, the
+  // plan and its links, and an ENTRY's number names its tab first —
+  // P.U.2.1 is an entry, L.U.2.1 a link — so no row on the page means two
+  // things. Only the rows: section and page headings and the contents keep
+  // their bare U / U.2 ("only the entries themselves need the P. and L.
+  // prefix"). `tabNumber` is the one place a row's number is composed. A
+  // reader with one tab only and keys built from the segments (Agenda's
+  // Planner) asks for no head (`buildModel`'s `tab: ''`).
   var TABS = { plan: 'P', links: 'L' };
   function tabNumber(tab, letter) {
     return tab ? tab + '.' + letter : String(letter);
@@ -481,7 +483,7 @@
     }
 
     // ---- Development section (first) ----------------------------------------
-    var devKey = tabNumber(tab, sectionLetter(devTitle, sectionTaken));
+    var devKey = sectionLetter(devTitle, sectionTaken);
     rows.push({
       type: 'devSection', level: 2, number: devKey,
       id: 'dev', title: devTitle, doc: 'dev', ownerKind: 'devHeader',
@@ -504,8 +506,7 @@
 
     // ---- structure sections --------------------------------------------------
     ((structure && structure.sections) || []).forEach(function (sec) {
-      var secKey = tabNumber(tab, sectionLetter(
-        sec.title != null ? sec.title : sec.id, sectionTaken));
+      var secKey = sectionLetter(sec.title != null ? sec.title : sec.id, sectionTaken);
       var ctx = { counters: [secKey, 0, 0, 0, 0], activeDepth: 0 };
       var row = {
         type: 'section', level: 2, number: secKey,
@@ -522,6 +523,7 @@
     // both the page renderer and the launchpad tree).
     rows.forEach(function (r) {
       if (r.type !== 'entry') r.display = displayName(r);
+      else r.number = tabNumber(tab, r.number);   // the row's tab head
     });
 
     return { rows: rows };

@@ -149,6 +149,9 @@
     // plan pages do (user decision 2026-09-15) — see updateCounts. Off by
     // default for the same reason zhBreaks is: a host opts in.
     entryCounts: false,
+    // The tab head an ENTRY's number starts with (plan-order TABS): 'P' on
+    // a plan page, beside its Links tab; none on a page without tabs.
+    entryHead: '',
     // SAVE, OR DISCARD (user decision 2026-10-24, edit-mode.js's draft):
     // editing is a draft; every edit — a drag, a row deleted, a field left
     // changed, a chip cycled — is counted, and nothing is written until
@@ -404,7 +407,8 @@
       PlanOrder.numberSection(SL[sec.id] || (sIdx + 1), seq).forEach(step => {
         if (step.u == null) return;
         const lis = uls[ui++];
-        step.numbers.forEach((num, j) => setLiNum(lis[j], num));
+        step.numbers.forEach((num, j) => setLiNum(lis[j],
+          PlanOrder.tabNumber(_hooks.entryHead, num)));
       });
     });
     updateCounts();
@@ -1509,14 +1513,16 @@
   // ---- TOC search + toggle ----
   function onTocSearch(query) {
     const q = (query || '').trim().toLowerCase();
-    const items = document.querySelectorAll('.toc li');
+    // The Plan tab's own contents: the Links tab searches its own.
+    const root = document.getElementById('plan-panel') || document;
+    const items = root.querySelectorAll('.toc li');
     items.forEach(li => {
       if (!q) { li.classList.remove('search-hidden'); return; }
       const text = li.textContent.toLowerCase();
       li.classList.toggle('search-hidden', !text.includes(q));
     });
     if (q) {
-      document.querySelectorAll('.toc details').forEach(d => {
+      root.querySelectorAll('.toc details').forEach(d => {
         if (d.querySelector(':scope li:not(.search-hidden)')) d.open = true;
       });
     }

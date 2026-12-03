@@ -431,6 +431,27 @@ button.button, .controls-row .lock-controls > button,
 .controls-row #edit-btn.active, button.button.active {
   border-color: var(--accent); color: var(--accent); }
 .controls-row .lock-controls { display: inline-flex; gap: 0.5rem; }
+/* THE SMALL BUTTON (user decision 2026-12-03: "SSOT all styles"): the
+   same button, compact, for a row's or a card's own actions (采购
+   Procurement's ◀ ▶ ✓ on Delivery, Add on a Sourcing row). */
+button.button.small { font-size: 0.8rem; line-height: 1.4;
+  padding: 0.05rem 0.45rem; min-height: 0; }
+button.button:disabled { opacity: 0.35; cursor: default; }
+/* THE BARE BUTTON, a glyph and nothing round it (same decision): a ×
+   that removes, a ★ that picks. Muted; the picked one wears the accent. */
+button.icon { font: inherit; background: none; border: none;
+  padding: 0 0.15rem; color: var(--muted); cursor: pointer; }
+button.icon:hover { color: var(--text); }
+button.icon[aria-checked="true"] { color: var(--accent); }
+/* THE FIELD (same decision): a text box or a dropdown typed into on a
+   page — THE ROW tall, the search box's look (`.filter`). `.small` for
+   one inside a row, the small button's height. */
+input.field, select.field { font: inherit; height: var(--row-h);
+  box-sizing: border-box; padding: 0 0.6rem; min-width: 0;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; }
+input.field.small, select.field.small { height: auto; font-size: 0.85rem;
+  padding: 0.1rem 0.4rem; }
 .controls-row .lock-controls:empty { display: none; }
 
 /* TWO SWITCH STYLES, ONE JOB EACH (user decision 2026-11-23; a single

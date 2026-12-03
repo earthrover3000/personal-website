@@ -87,17 +87,28 @@ function hide() {
   if (toastEl) toastEl.classList.remove('on');
 }
 
-// `say(text, bad, restart)`: the toast's one voice — the text, `.bad` when
-// it is an error, the restart button when asked; '' takes it down.
-export function say(text, bad = false, restart = false) {
+// `say(text, bad, restart, action)`: the toast's one voice — the text,
+// `.bad` when it is an error, the restart button when asked; '' takes it
+// down. `action` is `{label, run}`: one more button after the text, which
+// runs and takes the toast down — an Undo (采购 Procurement,
+// 2026-12-03). A toast with one stays twice as long, to be reached.
+export function say(text, bad = false, restart = false, action = null) {
   const t = toast();
   clearTimeout(say.timer);
   if (!text) { hide(); return; }
   t.textContent = text;
   t.classList.toggle('bad', !!bad);
   if (restart) t.append(' ', restartButton());
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'linkish';
+    b.textContent = action.label;
+    b.addEventListener('click', () => { hide(); action.run(); });
+    t.append(' ', b);
+  }
   t.classList.add('on');
-  if (!bad) say.timer = setTimeout(hide, TOAST_MS);
+  if (!bad) say.timer = setTimeout(hide, TOAST_MS * (action ? 2 : 1));
 }
 
 // The older name, from when each page had a status line to write into.

@@ -43,6 +43,9 @@
   // sub-groups hang off a page.
   PC.configure({
     sectionLetters: () => secLetterMap(),
+    // An entry's number starts with the Plan tab's head, P.U.2.1 (plan-order
+    // TABS, user decision 2026-12-03); headings and contents stay bare.
+    entryHead: window.PlanOrder ? window.PlanOrder.TABS.plan : '',
     entriesGroupsFor: (pageId) => parentEntriesGroups(pageId),
     // These pages set zh inline after the English and stack it only when it
     // will not fit, so the break has to be measured — see updateZhBreaks.
@@ -85,7 +88,7 @@
 
   // Mnemonic section letters keyed by section id, in the SAME order as the
   // launchpad (dev section first, then structure) so the two index identically.
-  function rawLetterMap() {
+  function secLetterMap() {
     const taken = [];
     const m = { dev: PlanOrder.sectionLetter(DEV_SECTION, taken) };
     ((structureData && structureData.sections) || []).forEach(sec => {
@@ -94,16 +97,7 @@
     return m;
   }
 
-  // …each under the Plan tab's head, P.U (plan-order TABS, user decision
-  // 2026-12-03): every number this tab draws starts there, so none is the
-  // same as a number on the Links tab (L.U).
-  function secLetterMap() {
-    const m = rawLetterMap();
-    Object.keys(m).forEach(k => {
-      m[k] = PlanOrder.tabNumber(PlanOrder.TABS.plan, m[k]);
-    });
-    return m;
-  }
+
 
   // ---- Global state ----
   // Three sources, mirroring site-map.html's split:
@@ -311,7 +305,7 @@
     PC.checkNumbering({ structure: structureData, entries: entriesData,
                         dev: devData, devTitle: DEV_SECTION });
     // The Links tab, over the same sections (drawn afresh on Discard too).
-    if (Links) Links.load({ letters: rawLetterMap(), devTitle: DEV_SECTION,
+    if (Links) Links.load({ letters: secLetterMap(), devTitle: DEV_SECTION,
                             sections: (structureData
                                        && structureData.sections) || [] },
                           linksData);

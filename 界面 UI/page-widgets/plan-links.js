@@ -102,14 +102,15 @@
   const pageName = (pg) => (window.PlanOrder && PlanOrder.displayName
     ? PlanOrder.displayName(pg) : (pg.title || pg.id));
 
-  // Every number here starts L. (plan-order TABS): L.U is the section the
-  // Plan tab calls P.U, so a number names one thing on the page.
+  // A link's number starts L. (plan-order TABS): L.U.1 beside the Plan
+  // tab's entry P.U.1, so a row's number names one thing on the page.
+  // Headings and the contents keep the plan's bare letters.
   const PO = () => window.PlanOrder;
   const tabHead = (letter) => (PO() && PO().tabNumber
     ? PO().tabNumber(PO().TABS.links, letter) : 'L.' + letter);
 
   // The Contents list, in the Plan tab's markup (nav.toc), numbered as it
-  // numbers: L.A., L.A.1., L.A.1.1.
+  // numbers: A., A.1., A.1.1.
   function renderToc(parent, secs) {
     const nav = el('nav', 'toc');
     const head = el('div', 'toc-header');
@@ -142,8 +143,7 @@
       return o;
     };
     secs.forEach((s) => ol.appendChild(
-      item(s.id, tabHead(s.letter) + '. ' + s.title, s.pages,
-           tabHead(s.letter) + '.')));
+      item(s.id, s.letter + '. ' + s.title, s.pages, s.letter + '.')));
     nav.appendChild(ol);
     parent.appendChild(nav);
   }
@@ -156,7 +156,8 @@
     const ul = el('ul', 'link-list');
     rows.forEach((row, i) => {
       const li = editing ? editRow(key, row, i, rows.length) : viewRow(row);
-      const num = PO() ? PO().itemNumber(ctx.counters, ctx.activeDepth, i + 1)
+      const num = PO() ? tabHead(PO().itemNumber(ctx.counters,
+                                                 ctx.activeDepth, i + 1))
         : '';
       const span = el('span', 'num', num);
       li.insertBefore(span, li.firstChild);
@@ -178,18 +179,102 @@
       renderPage(parent, c, lvl + 1, editing, ctx));
   }
 
+  // THE SEARCH BAR (user decision 2026-12-03: "search bar should be
+  // available in links page everywhere"): the Plan tab's search field,
+  // over this tab. It keeps a link whose title, address or note matches,
+  // every link of a place whose name matches, and the contents rows of
+  // either; the rest is hidden (base.css `.search-hidden`). The query
+  // outlives a redraw.
+  let query = '';
+  const rowText = (li) => [li.textContent,
+    ...[...li.querySelectorAll('input')].map((i) => i.value)]
+    .join(' ').toLowerCase();
+
+  function applySearch() {
+    const p = panel();
+    if (!p) return;
+    const q = query.trim().toLowerCase();
+    const hide = (e, on) => e.classList.toggle('search-hidden', on);
+    p.querySelectorAll('.link-row').forEach((li) =>
+      hide(li, !!q && !rowText(li).includes(q)));
+    // A place: its heading stays when it matches or holds a match; its
+    // empty list and Add button go with it.
+    p.querySelectorAll('section.links-section').forEach((sec) => {
+      const named = !q || sec.querySelector('h2').textContent
+        .toLowerCase().includes(q);
+      if (named) {
+        sec.querySelectorAll('.search-hidden').forEach((e) => hide(e, false));
+        hide(sec, false);
+        return;
+      }
+      let secHit = false;
+      // Deepest first, so a page stays when one of its sub-pages does.
+      const heads = [...sec.querySelectorAll('h3, h4, h5, h6')];
+      const level = (h) => Number(h.tagName[1]);
+      const hits = new Map();
+      for (let i = heads.length - 1; i >= 0; i--) {
+        const h = heads[i];
+        const own = [];
+        for (let n = h.nextElementSibling;
+             n && !/^H[1-6]$/.test(n.tagName); n = n.nextElementSibling) {
+          own.push(n);
+        }
+        const nameHit = h.textContent.toLowerCase().includes(q);
+        if (nameHit) own.forEach((n) => n.querySelectorAll
+          && n.querySelectorAll('.link-row').forEach((r) => hide(r, false)));
+        let childHit = false;
+        for (let j = i + 1; j < heads.length
+             && level(heads[j]) > level(h); j++) {
+          if (hits.get(heads[j])) childHit = true;
+        }
+        const hit = nameHit || childHit
+          || own.some((n) => n.querySelector
+              && n.querySelector('.link-row:not(.search-hidden)'));
+        hits.set(h, hit);
+        hide(h, !hit);
+        own.forEach((n) => hide(n, !hit));
+        if (hit) secHit = true;
+      }
+      if (sec.querySelector('.link-row:not(.search-hidden)')) secHit = true;
+      hide(sec, !secHit);
+    });
+    // A contents row stays when it matches or its place is still shown.
+    p.querySelectorAll('.toc li').forEach((li) => {
+      const a = li.querySelector('a');
+      const target = a && document.getElementById(
+        decodeURIComponent(a.getAttribute('href').slice(1)));
+      hide(li, !!q && !li.textContent.toLowerCase().includes(q)
+               && !(target && !target.classList.contains('search-hidden')));
+    });
+    if (q) p.querySelectorAll('.toc details').forEach((d) => {
+      if (d.querySelector(':scope li:not(.search-hidden)')) d.open = true;
+    });
+  }
+
+  function renderSearch(parent) {
+    const input = el('input', 'filter');
+    input.type = 'search';
+    input.placeholder = 'Search…';
+    input.setAttribute('aria-label', 'Filter links');
+    input.value = query;
+    input.addEventListener('input', () => { query = input.value;
+                                            applySearch(); });
+    parent.appendChild(input);
+  }
+
   function render() {
     const p = panel();
     if (!p) return;
     p.innerHTML = '';
     const editing = isEditing();
     const secs = allSections();
+    renderSearch(p);
     renderToc(p, secs);
     secs.forEach((sec) => {
       const section = el('section', 'links-section');
       section.id = anchor(sec.id);
-      section.style.setProperty('--sl', '"' + tabHead(sec.letter) + '"');
-      const ctx = { counters: [tabHead(sec.letter), 0, 0, 0, 0],
+      section.style.setProperty('--sl', '"' + sec.letter + '"');
+      const ctx = { counters: [sec.letter, 0, 0, 0, 0],
                     activeDepth: 0 };
       const h2 = el('h2', 'section-title', sec.title);
       section.appendChild(h2);
@@ -202,6 +287,7 @@
       if (body !== section) section.appendChild(body);
       p.appendChild(section);
     });
+    applySearch();
   }
 
   function viewRow(row) {
