@@ -8,12 +8,45 @@
 // `window.EntryIds`. It also fits the row grid's NUMBER COLUMN, the label
 // the uuid lines up beside (`fitNumbers`, at the end).
 //
+// THE DAY IT WAS ADDED (user decision 2026-12-03; the why is in the Python
+// half): `added:`, stamped by whoever mints an entry's uuid — `today()`
+// here, the sleep day from 引擎 Engines/day_cut, which sits beside this
+// shelf wherever a page is served (…/界面 UI and …/引擎 Engines). That
+// module is loaded as this script loads; `today()` is '' until it is in
+// (or if it cannot be had), and an entry stamped '' simply has no date,
+// as an old one does — never a guessed one.
+//
 // Minted from crypto.getRandomValues, not crypto.randomUUID: the plan pages
 // are served over plain http on the LAN, where randomUUID does not exist.
 
 (function () {
   const KEY = 'uuid';
+  const ADDED = 'added';
   const SHORT = 8;
+
+  let dayCut = null;
+  const here = document.currentScript && document.currentScript.src;
+  if (here) {
+    import(new URL('../../引擎 Engines/day_cut/day-cut.js', here).href)
+      .then((m) => { dayCut = m; })
+      .catch(() => { /* no date then, never a wrong one */ });
+  }
+
+  /** Today, the sleep day on this device's clock (YYYY-MM-DD), or ''. */
+  function today() {
+    if (!dayCut) return '';
+    return dayCut.dayOf(Date.now(), dayCut.DAY_CUT.SLEEP,
+      Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }
+
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
+                  'Sep', 'Oct', 'Nov', 'Dec'];
+  /** An `added:` as words, "Added 3 Dec 2026"; '' for none or a bad one. */
+  function addedLabel(day) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day || ''));
+    if (!m || !MONTHS[m[2] - 1]) return '';
+    return `Added ${Number(m[3])} ${MONTHS[m[2] - 1]} ${m[1]}`;
+  }
 
   /** A fresh RFC 4122 version-4 UUID. */
   function newId() {
@@ -28,12 +61,13 @@
   /** The short form of `id` — its first 8 hex digits. */
   const short = (id) => String(id || '').slice(0, SHORT);
 
-  /** The id label: the short form, the whole uuid on hover. */
-  function idLabel(id, cls = 'uid') {
+  /** The id label: the short form, the whole uuid on hover — and the day
+   *  it was added under it, when known. */
+  function idLabel(id, cls = 'uid', added = '') {
     const s = document.createElement('span');
     s.className = cls;
     s.textContent = short(id);
-    s.title = id;
+    s.title = id + (addedLabel(added) ? '\n' + addedLabel(added) : '');
     s.setAttribute('contenteditable', 'false');
     return s;
   }
@@ -102,5 +136,6 @@
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
 
-  window.EntryIds = { KEY, SHORT, newId, short, idLabel, fitNumbers };
+  window.EntryIds = { KEY, ADDED, SHORT, newId, short, idLabel, today,
+                      addedLabel, fitNumbers };
 })();

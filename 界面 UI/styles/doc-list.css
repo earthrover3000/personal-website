@@ -1,0 +1,79 @@
+/* doc-list.css — page-widgets/doc-list.js's look: a list of documents
+   in folding groups, the one clicked open in a card (user decision
+   2026-12-03, moved here from 疗愈日志 Healing Log's sheet for the Master
+   Plan's LLM Enquiries). With base.css (the split page), docs.css (the
+   fold chevrons), email.css (the card, `.mail`) and index.css (rows).
+
+   `.doc-list` is any list drawn this way: the Healing Log's Disclosures,
+   Notes and Questions, its Emails and Candidates (ONE LIST STYLE, user
+   decision 2026-11-21: Disclosures "as Elizabeth's emails"), and LLM
+   Enquiries. */
+
+/* a list's folding section (2026-11-24, `foldGroup`): the caption keeps
+   a row's slot, the rows sit straight under it */
+.list-fold { margin-top: 0; }
+/* an empty section's line, in a list (2026-11-24) */
+.row .doc-list li.row-empty { margin: 0.15rem 0 0; list-style: none;
+  color: var(--muted); font-size: 0.9rem; }
+.site-index > .main > p.empty { color: var(--muted); font-size: 0.9rem;
+  margin: 0.5rem 0 0; }
+
+/* a row's number and its facts, grey beside the name.
+   ONE WIDTH FOR EVERY NUMBER (2026-11-28): room for "10.", right-aligned
+   in tabular figures, so a list's tenth row keeps the column after it in
+   line with the first nine. */
+.site-index .num { color: var(--muted); font-size: 0.85em;
+  margin-right: 0.15em; display: inline-block; min-width: 2.4ch;
+  text-align: right; font-variant-numeric: tabular-nums; }
+.site-index .addr { color: var(--muted); font-size: 0.8em;
+  margin-left: 0.35em;
+  font-family: ui-monospace, "Cascadia Mono", monospace; }
+
+/* THE ROWS `openOne` opens and closes. The one open: a soft background
+   and an accent bar, not bold (user decision 2026-11-11). Under `.row`,
+   where the list always sits, to outrank index.css's compact rows
+   (`.row ul.compact > li > a`), as the ids these rules were written
+   against did until 2026-12-03. */
+.row .doc-list li:not(.row-group) > a {
+  display: block; margin-left: -0.5rem; padding: 0.1rem 0.5rem;
+  border-radius: 4px; }
+.row .doc-list li.on > a {
+  background: var(--surface);
+  box-shadow: inset 2px 0 0 var(--accent); }
+/* the row's facts at its right end: a name or a date (2026-11-16), a
+   word count before it (2026-11-26) */
+.row .doc-list li[data-i] > a { display: flex; align-items: baseline;
+  gap: 0.35em; }
+.row .doc-list .who { margin-left: auto; padding-left: 1em; }
+.row .doc-list .words { margin-left: auto; padding-left: 1em; }
+.row .doc-list .words + .who { margin-left: 0; padding-left: 0.5em; }
+
+/* beside a document's name, a small underlined ↗ opening the file,
+   inside the row's link (user decision 2026-11-21) */
+.row .doc-list .doc-open { text-decoration: underline;
+  color: var(--muted); cursor: pointer; }
+.row .doc-list .doc-open::after { content: "↗"; font-size: 0.85em; }
+
+/* a column heading at a caption's right end (user decision 2026-11-28),
+   over the rows' dates: in the caption's type, lined up with the dates */
+h3.row-group:has(.col-head) { display: flex; align-items: baseline; }
+h3.row-group .col-head { margin-left: auto; padding-right: 0.5rem; }
+
+/* THE CARD, ONE STYLE (user decision 2026-11-24: "SSOT the style") */
+.doc-box { margin-top: 0; position: relative; }
+/* its Copy button, top right, the title kept clear of it (2026-11-23) */
+.doc-box .doc-copy { position: absolute; top: 0.7rem; right: 0.9rem; }
+/* inside the card, the card's small type; headings scale from it */
+.doc-box .self-context { margin-top: 0; font-size: inherit; }
+.doc-box h1 { font-size: 1.25em; margin: 0 0 0.5rem; padding-right: 4rem; }
+.doc-box h2 { font-size: 1.1em; margin: 0.8rem 0 0.3rem; }
+.doc-box h3 { font-size: 1em; margin: 0.6rem 0 0.2rem; }
+/* a document's text keeps its lists' markers: the index stylesheet takes
+   them off every list on the page */
+.doc-box .self-context :is(ul, ol) { margin: 0 0 0.5rem;
+  padding-left: 1.4em; }
+.doc-box .self-context ul { list-style: disc; }
+.doc-box .self-context ul ul { list-style: circle; }
+.doc-box .self-context ol { list-style: decimal; }
+.doc-box .self-context li { display: list-item; }
+.doc-box .self-context li::before { content: none; }

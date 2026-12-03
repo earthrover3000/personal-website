@@ -66,13 +66,23 @@
   // the short form, the whole uuid on hover. A row drawn from an entry that
   // has none — the plan-data check should have stopped that — says so in
   // red rather than minting one silently. A new row (`id` omitted with
-  // `fresh`) is given its uuid here, as it is made.
-  function setEntryId(li, id, fresh) {
-    if (!id && fresh) id = EntryIds.newId();
+  // `fresh`) is given its uuid here, as it is made — and with it the day
+  // it was added (`added:`, user decision 2026-12-03; entry_ids says why),
+  // kept on `li.dataset.added` for the save and shown on the uuid's hover.
+  // An entry from before then has none, and gets none.
+  function setEntryId(li, id, fresh, added) {
+    if (!id && fresh) {
+      id = EntryIds.newId();
+      added = EntryIds.today();
+    }
+    // js-yaml reads a bare 2026-12-03 as a Date: back to the day it says
+    if (added instanceof Date) added = added.toISOString().slice(0, 10);
+    if (added) li.dataset.added = String(added);
+    else delete li.dataset.added;
     li.querySelectorAll(':scope > .uid').forEach((n) => n.remove());
     if (id) {
       li.dataset.uuid = id;
-      li.appendChild(EntryIds.idLabel(id));
+      li.appendChild(EntryIds.idLabel(id, 'uid', li.dataset.added));
     } else {
       delete li.dataset.uuid;
       const miss = document.createElement('span');
@@ -587,6 +597,55 @@
   // shows a plan entry draws the same row — the plan pages, and the Planning
   // Room's Overnight view, which lists entries gathered from many plans.
   // Returns the <li>.
+  // The long-body disclosure under an entry line, its ONE renderer: every
+  // leaf renderer calls it, renderLeafItem and the site map's own row code
+  // alike. The site map drew its rows without it until 2026-12-03, so its
+  // entries' details never showed there.
+  function appendDetail(li, item) {
+    // Optional long-form body (detail_en/detail_zh) behind a disclosure — the
+    // leaf stays a one-liner until opened. View-only in the browser (edit via
+    // the YAML / terminal editor); the rendered divs are ALSO the save-path
+    // source (see extractItemsFromUl), so the DOM stays the one copy.
+    // Opened by clicking the entry LINE, which also selects it — see
+    if (item.detail_en || item.detail_zh) {
+      const det = document.createElement('details');
+      det.className = 'li-detail';
+      det.setAttribute('contenteditable', 'false');
+      // Its look and its place below the entry line are docs.css's
+      // (`.li-detail`: the detail field's one style, shared with the
+      // Death Plan since 2026-10-25), no longer inline here.
+      // The <summary> exists but shows nothing: a <details> WITHOUT one gets
+      // the UA's own 'Details' marker, so it cannot simply be dropped. Hidden
+      // by docs.css, which leaves <details>'s open/closed machinery — and the
+      // browser's find-in-page reveal — intact while the entry line becomes
+      // the only control (user decision 2026-08-25).
+      const sum = document.createElement('summary');
+      det.appendChild(sum);
+      [['detail-en', item.detail_en], ['detail-zh', item.detail_zh]].forEach(([cls, val]) => {
+        if (!val) return;
+        const div = document.createElement('div');
+        div.className = cls;
+        appendLinkedText(div, String(val).replace(/\s+$/, ''));
+        det.appendChild(div);
+      });
+      // The day it was added, small and grey under the body, when known.
+      // Not a .detail-en/.detail-zh, so a save never reads it as the body.
+      const day = li.dataset.added || item[EntryIds.ADDED];
+      const said = EntryIds.addedLabel(day instanceof Date
+        ? day.toISOString().slice(0, 10) : day);
+      if (said) {
+        const div = document.createElement('div');
+        div.className = 'detail-added';
+        div.textContent = said;
+        det.appendChild(div);
+      }
+      // Marks the row as carrying a body. The click that opens it is handled
+      // by plan-chrome's ONE delegated listener, not a listener per row.
+      li.classList.add('has-detail');
+      li.appendChild(det);
+    }
+  }
+
   function renderLeafItem(ul, item) {
     const li = markEntry(document.createElement('li'));
     // A stage-less entry is tagged `unset` rather than left bare (2026-08-25).
@@ -647,10 +706,26 @@
     agentTag.setAttribute('contenteditable', 'false');
     agentTag.addEventListener('click', (e) => toggleAgent(agentTag, e));
     li.appendChild(agentTag);
-    setEntryId(li, item[EntryIds.KEY]);
+    setEntryId(li, item[EntryIds.KEY], false, item[EntryIds.ADDED]);
 
     const textSpan = document.createElement('span');
     textSpan.className = 'li-text';
+    // Optional short title, bold above the summary line — the site map's,
+    // folded in here with the rest of its row on 2026-12-03 (no entry uses
+    // one yet).
+    if (item.title) {
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'li-title';
+      appendLinkedText(titleSpan, item.title);
+      if (item.titleZh) {
+        const tz = document.createElement('span');
+        tz.className = 'zh';
+        appendLinkedText(tz, item.titleZh);
+        titleSpan.appendChild(document.createTextNode(' '));
+        titleSpan.appendChild(tz);
+      }
+      textSpan.appendChild(titleSpan);
+    }
     appendLinkedText(textSpan, ' ' + (text || ''));
     if (zh) {
       const zhSpan = document.createElement('span');
@@ -666,37 +741,7 @@
     ctrl.setAttribute('contenteditable', 'false');
     li.appendChild(ctrl);
 
-    // Optional long-form body (detail_en/detail_zh) behind a disclosure — the
-    // leaf stays a one-liner until opened. View-only in the browser (edit via
-    // the YAML / terminal editor); the rendered divs are ALSO the save-path
-    // source (see extractItemsFromUl), so the DOM stays the one copy.
-    // Opened by clicking the entry LINE, which also selects it — see
-    if (item.detail_en || item.detail_zh) {
-      const det = document.createElement('details');
-      det.className = 'li-detail';
-      det.setAttribute('contenteditable', 'false');
-      // Its look and its place below the entry line are docs.css's
-      // (`.li-detail`: the detail field's one style, shared with the
-      // Death Plan since 2026-10-25), no longer inline here.
-      // The <summary> exists but shows nothing: a <details> WITHOUT one gets
-      // the UA's own 'Details' marker, so it cannot simply be dropped. Hidden
-      // by docs.css, which leaves <details>'s open/closed machinery — and the
-      // browser's find-in-page reveal — intact while the entry line becomes
-      // the only control (user decision 2026-08-25).
-      const sum = document.createElement('summary');
-      det.appendChild(sum);
-      [['detail-en', item.detail_en], ['detail-zh', item.detail_zh]].forEach(([cls, val]) => {
-        if (!val) return;
-        const div = document.createElement('div');
-        div.className = cls;
-        appendLinkedText(div, String(val).replace(/\s+$/, ''));
-        det.appendChild(div);
-      });
-      // Marks the row as carrying a body. The click that opens it is handled
-      // by plan-chrome's ONE delegated listener, not a listener per row.
-      li.classList.add('has-detail');
-      li.appendChild(det);
-    }
+    appendDetail(li, item);
 
     ul.appendChild(li);
     return li;
@@ -1169,7 +1214,7 @@
   // Entries whose text was cleared in the browser. Collected here rather than
   // returned, because extraction happens per-<ul> and the report is per-save.
   let _extractWarnings = [];
-  const _ROW_KEYS = new Set(['uuid', 'stage', 'status', 'agent',
+  const _ROW_KEYS = new Set(['uuid', 'added', 'stage', 'status', 'agent',
     'summary_en', 'summary_zh', 'text', 'zh', 'title_en', 'title_zh',
     'detail_en', 'detail_zh']);
   function beginExtract() { _extractWarnings = []; }
@@ -1239,6 +1284,7 @@
       const item = {};
       // The uuid first, so it heads the entry in the file (entry_ids).
       if (li.dataset.uuid) item[EntryIds.KEY] = li.dataset.uuid;
+      if (li.dataset.added) item[EntryIds.ADDED] = li.dataset.added;
       // `unset` is this module's name for a MISSING stage, never an authored
       // value: an entry with no stage saves with no `stage:` key, exactly as
       // it was written. Every li carries dataset.status (renderLeafItem tags
@@ -1483,7 +1529,7 @@
     appendLinkedText, renumberLis, updateCounts, setLiNum, isEditing, sortList,
     toggleStatus, legendRows, buildLegend, buildFilterBar,
     AGENT_UNSET, styleAgentEl, toggleAgent,
-    leafStatus, leafText, leafZh, renderLeafItem, entryHash, revealFromHash,
+    leafStatus, leafText, leafZh, renderLeafItem, appendDetail, entryHash, revealFromHash,
     markEntry, isEntryRow, checkNumbering, setEntryId,
     filterItems, addHandle,
     addControls, moveLi, addBelow, deleteLi, addItemToSection,

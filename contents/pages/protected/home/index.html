@@ -1551,6 +1551,12 @@ a.app-card:hover {
   flex-shrink: 0;
   letter-spacing: 0.02em;
 }
+
+/* A row from another page of the same app (index_page `elsewhere`): only
+   a search shows it, so one search box covers every part.
+   Written as :not(), as .dev-entry is above, so a shown row keeps its own
+   display. */
+html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 </style>
 <style>/* Floating map popover — single source of truth.
 

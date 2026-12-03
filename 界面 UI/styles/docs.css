@@ -481,6 +481,10 @@ a.plan-legend-label:hover { color: var(--text); text-decoration: underline; }
    takes the text cursor back, since it is there to be read and selected. Which
    rows HAVE a body is said by the indicator below, not by the cursor. */
 .li-detail > summary { display: none; }
+/* The day an entry was added (entry_ids `added:`, 2026-12-03), under its
+   body: small, grey, one line — a fact about the entry, not part of it. */
+.li-detail .detail-added { white-space: normal; font-size: 0.85em;
+                           color: var(--muted); margin-top: 0.3rem; }
 /* EVERY entry is clickable now, not just the ones that open: a click selects,
    and selection is the point (user decision 2026-08-25). */
 .container:not(.editing) section li { cursor: pointer; }

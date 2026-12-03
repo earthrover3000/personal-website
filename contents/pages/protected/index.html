@@ -1549,6 +1549,12 @@ a.app-card:hover {
   flex-shrink: 0;
   letter-spacing: 0.02em;
 }
+
+/* A row from another page of the same app (index_page `elsewhere`): only
+   a search shows it, so one search box covers every part.
+   Written as :not(), as .dev-entry is above, so a shown row keeps its own
+   display. */
+html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 </style>
 <link rel="preload" href="/lifespan-atlas/protected/app/fonts/Caveat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Caveat";font-weight:600;font-style:normal;font-display:block;src:url("/lifespan-atlas/protected/app/fonts/Caveat-SemiBold.woff2") format("woff2")}</style>
@@ -1828,7 +1834,7 @@ a.app-card:hover {
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="home/">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Protected Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">26,124 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-03T02:05:06Z" title="2026-12-03 02:05 UTC" class="relative-time">2026-12-03</time></p>
+<p class="head-meta"><a href="site-stats/">26,078 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-03T10:11:00Z" title="2026-12-03 10:11 UTC" class="relative-time">2026-12-03</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">
@@ -2276,6 +2282,9 @@ function untilText(seconds) {
   const items = document.querySelectorAll('.main .app-card, .main > ul > li');
   f.addEventListener('input', (e) => {
     const q = e.target.value.toLowerCase().trim();
+    // Rows from the app's other pages (`elsewhere`) show only while a
+    // search is typed (index.css).
+    document.documentElement.classList.toggle('index-searching', q.length > 0);
     items.forEach(item => {
       const name = (item.querySelector('.app-card__name') || item).textContent.toLowerCase();
       item.classList.toggle('search-hidden', q.length > 0 && !name.includes(q));

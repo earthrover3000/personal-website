@@ -52,6 +52,9 @@ export const CONTROLS = {
   // `/todoist-reload`, user decision 2026-11-15).
   reloadTodoist: { glyph: '🔄', text: 'Reload Todoist' },
   reloadingTodoist: { glyph: '🔄', text: 'Reloading…' },
+  // The Master Plan's LLM Enquiries (user decision 2026-12-03): its list
+  // file, opened in VS Code to add or move a question.
+  openList: { glyph: '🗒️', text: 'Open the list' },
 };
 
 /** The label of control `key` — "✏️ Edit"; `more` follows its words

@@ -1,0 +1,235 @@
+// doc-list.js — a list of documents in folding groups, the one clicked
+// open in a card beside it (user decision 2026-12-03: "the Healing Log's
+// Disclosures page's style" for 总体规划 Master Plan's LLM Enquiries).
+// Drawn by Disclosures and Notes in 疗愈日志 Healing Log and by LLM
+// Enquiries; its folds, its archived switch and its open-one rows are
+// also every other Healing Log list's (Candidates, Emails, Questions).
+// Moved here from healing.js that day, unchanged in what it draws.
+//
+// THE SHAPE (user decisions 2026-11-21 to 2026-11-28, on Disclosures):
+// one list, numbered straight through, under captions that fold; each row
+// a document's name with a small ↗ that opens its file, and the page's
+// own facts at its right end (a date, a word count); a column heading on
+// a caption's line over those dates; the archive behind a "Show archived"
+// switch; the row clicked opens the document in the card, a Copy button
+// at its top right, and stays open across a refresh.
+//
+// The ↗ is a `.open[data-open]` span: the PAGE opens the file, through
+// its own helper (a click handler on `.open[data-open]`). This module
+// only draws it and keeps a click on it from toggling the row.
+//
+// Its look: styles/doc-list.css, with base.css's split page
+// (.container.split, #pane) and email.css's card (.mail).
+
+import { esc, copyText } from './email-box.js';
+
+const p = (cls, html) => (html ? `<p class="${cls}">${html}</p>` : '');
+
+// ---- folds -----------------------------------------------------------------
+
+// A fold is a plan-page section: its heading, with the chevron in the
+// margin that opens and shuts the .section-collapse under it (docs.css;
+// wired below). The <summary> stays, hidden, for find-in-page.
+export const CHEVRON = '<button type="button" class="section-chevron" '
+  + 'aria-expanded="false" aria-label="Show" title="Show"></button>';
+
+export function fold(title, inside, id) {
+  return `<div class="ht-sec"><h2 class="section-title">${CHEVRON}`
+    + `${esc(title)}</h2><details class="section-collapse" `
+    + `data-fold="${esc(id || title)}"><summary>${esc(title)}</summary>`
+    + `<div class="inside">${inside}</div></details></div>`;
+}
+
+// A LIST'S SECTION THAT FOLDS (user decision 2026-11-24, Disclosures):
+// its caption with the fold's chevron in the margin, over a
+// details.section-collapse holding the rows. Open until shut; then
+// remembered as left (the page's `rememberFolds`).
+// `aside`, when given, is a column heading at the caption's right end,
+// over what the rows show there (Disclosures' dates, 2026-11-28).
+export function foldGroup(title, rows, aside) {
+  return `<h3 class="row-group">${CHEVRON}${esc(title)}`
+    + (aside ? `<span class="col-head">${esc(aside)}</span>` : '') + '</h3>'
+    + `<details class="section-collapse list-fold" data-fold="${esc(title)}"`
+    + ` open><summary>${esc(title)}</summary>`
+    + `<ul class="compact">${rows}</ul></details>`;
+}
+
+// Each chevron says whether its fold is open, and opens it. Wired once,
+// for the page's #content and #pane.
+const FOLDS = ':is(#content, #pane)';
+export function syncChevrons() {
+  document.querySelectorAll(`${FOLDS} details.section-collapse`)
+    .forEach((d) => {
+      const btn = d.previousElementSibling
+        && d.previousElementSibling.querySelector('.section-chevron');
+      if (!btn) return;
+      btn.setAttribute('aria-expanded', String(d.open));
+      btn.title = d.open ? 'Hide' : 'Show';
+      btn.setAttribute('aria-label', btn.title);
+    });
+}
+document.addEventListener('toggle', syncChevrons, true);
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest
+    && e.target.closest(`${FOLDS} .section-chevron`);
+  if (!btn) return;
+  e.preventDefault();
+  const d = btn.parentElement.nextElementSibling;
+  if (d && d.matches('details.section-collapse')) d.open = !d.open;
+});
+
+// ---- the archived switch ---------------------------------------------------
+// ONE SWITCH (user decisions 2026-11-24): the shelf's pill (base.css
+// `.chips`), at the top of the page, off on every load. The label says
+// what a click does; no count. A page with nothing archived draws none.
+
+const archivedLabel = (on) => `${on ? 'Hide' : 'Show'} archived`;
+
+export function archivedSwitch(on = false) {
+  return '<div class="chips"><button type="button" role="switch" '
+    + `id="show-archived" aria-checked="${on}">${archivedLabel(on)}`
+    + '</button></div>';
+}
+
+export function wireArchivedSwitch(onToggle) {
+  const t = document.getElementById('show-archived');
+  if (!t) return;
+  t.addEventListener('click', () => {
+    const on = t.getAttribute('aria-checked') !== 'true';
+    t.setAttribute('aria-checked', String(on));
+    t.textContent = archivedLabel(on);
+    onToggle(on);
+  });
+}
+
+// ---- one open at a time ----------------------------------------------------
+
+// A LIST WHOSE ROWS OPEN IN A BOX (user decisions 2026-11-11, 2026-11-21):
+// a click on a row draws `draw(item)` into `box`, a click on the same row
+// shuts it. THE OPEN ONE SURVIVES A REFRESH (user decision 2026-11-23):
+// the open item is kept under `key` for the tab's session, by
+// `idOf(item)`, and reopened on refresh. ONLY ITS ROW CLOSES IT (user
+// decision 2026-12-02): a click anywhere else leaves the pane open.
+export function openOne(list, box, items, { key, idOf, draw, after }) {
+  let shown = null;
+  const show = (i) => {
+    shown = shown === i ? null : i;
+    try {
+      if (shown === null) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, idOf(items[shown]));
+    } catch (e) { /* private */ }
+    const html = draw(shown === null ? null : items[shown]);
+    box.innerHTML = html;
+    box.hidden = !html;
+    // wire what the box holds (Thoughts' log is a form)
+    if (after && shown !== null) after(items[shown]);
+    list.querySelectorAll('li[data-i]').forEach((li) => li.classList
+      .toggle('on', li.dataset.i === String(shown)));
+  };
+  list.addEventListener('click', (ev) => {
+    const li = ev.target.closest('li[data-i]');
+    // a file link in the row opens the file, not the row
+    if (!li || ev.target.closest('.open[data-open]')) return;
+    ev.preventDefault();
+    show(Number(li.dataset.i));
+  });
+  box.hidden = true;
+  let kept = null;
+  try { kept = sessionStorage.getItem(key); } catch (e) { /* private */ }
+  const at = items.findIndex((x) => idOf(x) === kept);
+  if (at >= 0) show(at);
+}
+
+// ---- rows and groups -------------------------------------------------------
+
+// AN EMPTY SECTION SAYS SO (user decisions 2026-11-24): one line under its
+// caption, drawn as a page's `p('empty', …)` is (`.empty`).
+export const emptyRow = (text) =>
+  `<li class="row-empty empty">${esc(text)}</li>`;
+
+// One document's row: its number, its name, the ↗ that opens its file
+// when it has one, then `tail`, the page's own facts at the row's right
+// end (doc-list.css lines them up). `x.nameHtml`, when given, is the name
+// as the page draws it, already escaped (a sealed value's 「」, LLM
+// Enquiries' Abliterated part).
+export function docRow(x, i, tail = '') {
+  return `<li data-i="${i}"><a href="#">`
+    + `<span class="num">${i + 1}.</span> ${x.nameHtml ?? esc(x.name)}`
+    + (x.open ? `<span class="open doc-open" data-open="${esc(x.open)}" `
+      + 'role="link" title="Open in VS Code" aria-label="Open in VS Code">'
+      + '</span>' : '')
+    + `${tail}</a></li>`;
+}
+
+// `rows` (one per item, in the items' order) filed by stage: `stages` is
+// [[caption, column heading]…] in page order, `stageOf(item)` its caption.
+// The items come sorted by stage, so the numbers run straight through.
+export function byStage(items, rows, stages, stageOf) {
+  return stages.map(([g, aside]) =>
+    [g, rows.filter((_, i) => stageOf(items[i]) === g), aside]);
+}
+
+// The groups as folds. EVERY CAPTION, EMPTY OR NOT (user decision
+// 2026-11-24), its `empty` line when it has no rows; the `archived` one
+// only with the archive shown.
+export function docGroups(groups, { empty = {}, archived = null,
+                                    showArchived = false } = {}) {
+  return groups
+    .filter(([g, r]) => r.length || g !== archived || showArchived)
+    .map(([title, r, aside]) => foldGroup(title,
+      r.length ? r.join('') : emptyRow(empty[title] || ''), aside));
+}
+
+// ---- the page --------------------------------------------------------------
+
+// A DOCUMENT'S CARD (user decisions 2026-11-21, 2026-11-24): its whole
+// markdown as HTML (`x.html`, rendered by the page's helper), a Copy
+// button at its top right for the text, plain. Nothing while closed;
+// "Not found." for a lost file.
+export function docCard(x) {
+  if (!x) return '';
+  return x.found
+    ? '<button type="button" class="cp doc-copy" title="Copy this '
+      + 'document">Copy</button>'
+      + `<div class="self-context">${x.html}</div>`
+    : p('empty', 'Not found.');
+}
+
+export function wireDocCopy(box) {
+  box.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.doc-copy');
+    if (!btn) return;
+    copyText(box.querySelector('.self-context').innerText.trim(), btn);
+  });
+}
+
+// The whole list into #content, the card into #pane (or beside the list
+// when the page has no pane): `groups` from `docGroups`; `archived`, when
+// not null, draws the switch in that state and calls `onArchived(on)`
+// when it is flipped; `items` the rows' items in number order, opened by
+// `openKey`/`idOf`; `cls` the page's own class on the list's wrapper;
+// `draw(item)` the card (`docCard`'s by default) and `after(item)` what
+// wires it once drawn.
+export function drawDocList({ groups, items, openKey, idOf,
+                              archived = null, onArchived = () => {},
+                              draw = docCard, after = null, cls = '' }) {
+  const content = document.getElementById('content');
+  const pane = document.getElementById('pane');
+  const box = '<div class="mail doc-box" id="doc-box"></div>';
+  content.innerHTML = (archived === null ? '' : archivedSwitch(archived))
+    + `<div class="row site-index ${cls}"><div class="main">`
+    + (groups.length
+      ? `<div id="doc-list" class="doc-list">${groups.join('')}</div>`
+      : p('empty', 'None listed yet.'))
+    + '</div>'
+    + (pane ? '' : `<div class="side">${box}</div>`) + '</div>';
+  if (pane) pane.innerHTML = `<div class="${cls}">${box}</div>`;
+  wireArchivedSwitch(onArchived);
+  // shut until a row is clicked, and for good when there is none
+  document.getElementById('doc-box').hidden = true;
+  if (!items.length) return;
+  openOne(document.getElementById('doc-list'),
+          document.getElementById('doc-box'), items,
+          { key: openKey, idOf, draw, after });
+  wireDocCopy(document.getElementById('doc-box'));
+}
