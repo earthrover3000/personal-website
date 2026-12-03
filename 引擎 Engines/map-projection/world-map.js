@@ -1686,4 +1686,9 @@
   }
 
   root.createWorldMap = createWorldMap;
+  // The cartographic palettes and the theme test, for other maps on the
+  // engine that draw their own (the Thematic Maps section): one palette
+  // per theme, said here once, so every map on a page darkens alike.
+  root.WORLD_MAP_THEME = { light: LIGHT_PAL, dark: DARK_PAL, isDark: darkMode,
+                          palette: palette };
 })(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));

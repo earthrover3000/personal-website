@@ -23,7 +23,7 @@
        map-route.js), so adding a region there updates both. -->
   <script src="../../../../引擎 Engines/map-projection/regions.js"></script>
   <!-- page-nav.js auto-injects a search bar + Contents nav whenever the
-       page has 2+ <h2> direct children — active here (three sections). -->
+       page has 2+ <h2> direct children — active here (four sections). -->
   <script src="../../../../界面 UI/page-widgets/page-nav.js" defer></script>
   <style>
     /* Page-specific element rules — scoped to .container > * per the
@@ -183,6 +183,22 @@
     Basemap: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL).
   </p>
   <div id="division-explorer"></div>
+
+  <h2>Thematic Maps</h2>
+  <p class="lede">
+    Finished maps of one dataset each, on <strong>Equal Earth</strong> so that areas compare
+    truly. Each view opens on the framing that keeps its subject whole.
+    <strong>Human dispersal</strong>: <em>Homo sapiens</em> leaving Africa from about 200,000
+    years ago, over the ranges of <em>Homo erectus</em> and the Neanderthals.
+    <strong>Language families</strong>: the eighteen largest of
+    <a href="https://glottolog.org/">Glottolog</a>'s 238 families, with the rest and its 184
+    isolates listed below the map. Each language takes the land nearest its point, so this is
+    where languages are at home, not where they are spoken today.
+    <strong>Submarine cables</strong>: every cable on TeleGeography's Submarine Cable Map, in
+    its own colours, also on <strong>Spilhaus (round)</strong>, which joins the oceans into one.
+    <strong>Save SVG</strong> exports the map.
+  </p>
+  <div id="thematic-explorer"></div>
 </div>
 
 <!-- Boxes-first load. The ENGINE (small) is synchronous so createWorldMap is defined when the inline
@@ -203,6 +219,9 @@
      of county geometry it draws is NOT loaded here — the widget fetches admin-divisions.js itself
      when the section is first scrolled to. -->
 <script src="division-map.js"></script>
+<!-- Page-local widget for the Thematic Maps section: each view's data file is
+     loaded on first use, when the section is opened. -->
+<script src="thematic-maps.js"></script>
 <!-- Shared city data (window.WORLD_CITIES = { world, lived }) — single source of truth in the engine
      module, also loaded by the cities-transport page. Synchronous (≈9 KB) so the city-layer toggles
      are present when the controls build in the init below. -->
@@ -289,6 +308,10 @@
     filenamePrefix: 'counties',
     dataSrc: '../../../../引擎 Engines/map-projection/admin-divisions.js'
   });
+
+  // Thematic Maps — finished maps of one dataset each, always Equal Earth.
+  // The views and their data files are listed in thematic-maps.js.
+  createThematicMaps({ mount: '#thematic-explorer' });
 </script>
 
 <script src="../../../../界面 UI/page-widgets/version-check.js" defer></script>
