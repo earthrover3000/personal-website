@@ -2,7 +2,7 @@
    2026-11-30: "I thought the dark mode determination should be SSOT?
    noticeboard has the dark mode fine?"). The tablet's own setting stayed
    light after sunset, so every page that left the theme to the device
-   (theme-init.js "auto") was light there while the Coordination Hub, which
+   (theme-init.js "auto") was light there while the Coordination Console, which
    follows the sun (hub_theme.py), was dark.
 
    THE RULE IS NOT HERE. When it is dark is sun-countdown/spec.json's

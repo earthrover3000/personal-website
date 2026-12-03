@@ -154,7 +154,7 @@
   --control-h: calc(0.9rem * 1.5 + 0.6rem + 2px);
   /* THE BREADCRUMB ROW's one height (user decisions 2026-10-18): the trail's
      text size at line-height 1.5, and everything that sits on that line —
-     the crumbs, the Coordination Hub's part switch, the page controls at
+     the crumbs, the Coordination Console's part switch, the page controls at
      the line's right end — is exactly this tall or fits inside it. Fixed
      lengths, not em, so no element on the line can resolve it differently.
      (0.85em × 1.5 of the page text until today, the same size here.) */
@@ -379,7 +379,7 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
 .breadcrumb a:hover { background: none; text-decoration: underline; }
 .breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb .sep { margin: 0 0.3em; opacity: 0.5; }
-/* THE PART SWITCH — the 统筹中心 Coordination Hub's two parts as one
+/* THE PART SWITCH — the 统筹台 Coordination Console's two parts as one
    two-way toggle in the trail's last place (user decision 2026-10-18), the
    same control on both pages so neither reads as the other's parent. The
    current part is the filled half and is not a link.
@@ -431,12 +431,28 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
    a link, a control, a future one — measures --crumb-h like the crumbs. */
 .crumb-line, .crumb-line .head-controls { line-height: var(--crumb-h); }
 .head-controls > button { margin-block: -0.15rem; }
+/* THE HEAD CONTROLS' ORDER, ONE RULE FOR EVERY PAGE (user decision
+   2026-12-02: "button order should be SSOT", 🔄 left of ⚙️): first
+   whatever is the page's own, in its markup's order — "updated … ago",
+   Live, Filter, switches, links — then 🔄, ⚙️, ↗️, wherever the markup
+   or a script (tablet.js, fullscreen.js) put them. Order, not markup:
+   the Hub's outer page finds a tapped control's twin by its place in
+   the head, and an open one keeps its copy until it reloads. A page's
+   settings control wears `.head-settings`. */
+.head-controls > .refresh-button { order: 1; }
+.head-controls > .head-settings { order: 2; }
+.head-controls > .fs-full { order: 3; }
 /* A head control drawn as its glyph alone: the Noticeboard's 🔄 and the
    ↗️ full-screen button (page-widgets/fullscreen.js), every page's. */
 .fs-toggle { all: unset; cursor: pointer; color: var(--accent);
              font-size: 1.05rem; line-height: 1; padding: 0 0.15rem; }
 .fs-toggle[hidden] { display: none; }
 .fs-toggle:hover { opacity: 0.75; }
+/* 🔄 REFRESH, ONE BUTTON (user request 2026-12-02: the Timetable's
+   "SSOT with the style of that in hub"): index_page `refresh_button`,
+   turning while its page sets [data-busy] — asking again. */
+.refresh-button[data-busy] { animation: refresh-spin 0.9s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }
 /* "updated … ago" (tablet.js, version-check.js), at the head of the
    trail line's right end. */
 .version-at { color: var(--muted); font-size: var(--crumb-font); }
@@ -491,7 +507,7 @@ button.button, .controls-row .lock-controls > button,
    pill style from 2026-11-16 until then). A row that switches the WHOLE
    VIEW of a page is underlined tabs (`.tabs`, below). A row of OPTIONS
    inside a view — a filter, a pick of names, a scale — is these rounded
-   pills, lifted from 心灵疗愈 Inner Healing's chips.
+   pills, lifted from 疗愈日志 Healing Log's chips.
    The stats pages' radio and checkbox rows (.view-toggle, .series-toggle,
    .group-toggle) are these pills too (user decision 2026-11-23): the input
    is hidden and its label is the pill.
@@ -858,7 +874,7 @@ table { width: 100%; border-collapse: collapse; }
 .toc details > ol { margin-top: 0.3rem; }
 
 /* A FOLD — a section that opens and shuts (user decision 2026-11-08:
-   "the style SSOTs with other interface apps"). Inner Healing's
+   "the style SSOTs with other interface apps"). Healing Log's
    `details.fold` (its old page's `details.crit`), lifted onto the shelf
    so every interface folds alike; 生活自理 Life Skills' Checklist
    uses it, and controls.js `wireFoldAll` / `rememberFolds` drive it. */
@@ -1541,7 +1557,7 @@ a.app-card:hover {
 </head>
 <body>
 <div class="container">
-<nav class="breadcrumb" aria-label="Breadcrumb"><a href="../home/">Personal Website</a> <span class="sep">›</span> <a href="../">Protected Index</a> <span class="sep">›</span> <span aria-current="page">Chromatic Camelot</span></nav>
+<nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="../home/">Personal Website</a> <span class="sep">›</span> <a href="../">Protected Index</a> <span class="sep">›</span> <span aria-current="page">Chromatic Camelot</span></nav>
 <h1>Chromatic Camelot <span class="zh">彩色五度圈</span> <span class="status-chip">planned</span></h1>
 <p class="head-meta">Click a key, hear some songs, see the colour I see</p>
 <div class="about"><p>Live at public until 2026-09-06, when it was moved back to planned. The app exists and builds; what it needs before it deploys again is a decision that has not been made here.</p></div>
