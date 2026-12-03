@@ -11,9 +11,10 @@
  * Equal Earth by default (user decision 2026-12-03): the views compare
  * extents — how far a species ranged, where cables run — and that wants
  * true area. A view may offer more (its `projections`): Submarine cables
- * alone also offers Spilhaus (round), whose point is joined-up oceans (user
- * decision the same day; it was offered for every view for an hour, and
- * the land views only showed off its singular points). Spilhaus brings its
+ * alone also offers Spilhaus, whose point is joined-up oceans (user
+ * decision the same day; offered first for every view, then for the cables
+ * only, then as the square continued past its edges — the Great Circle
+ * Mapper's stitching, MAPGEO.stitchTiles — instead of the round version). Spilhaus brings its
  * own framing, the engine's `aspect`, so the Framing picker steps aside
  * while it is chosen, as in the Great Circle Mapper; with one projection
  * the Projection picker is hidden. Projections and framings are the engine's own
@@ -110,7 +111,9 @@
       // transatlantic cables run whole across the middle and North America
       // sits on the left; the transpacific ones meet the edge.
       coordinate: 'west',
-      projections: ['equalearth', 'spilhaus-round'],
+      // Spilhaus as the square, continued past its edges, so the oceans
+      // run on round the far side (user decision 2026-12-03).
+      projections: ['equalearth', 'spilhaus'],
       legend: function () { return []; },
       note: null,
       credit: function (d) {
@@ -239,9 +242,15 @@
     }
     var spanX = maxX - minX, spanY = maxY - minY;
     var cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    var pad = 12, MW = 960, MH = Math.round(MW * spanY / spanX);
+    // Spilhaus square continues past its edges (MAPGEO.stitchTiles): the
+    // square takes the engine's STITCH_FIT share of the plate and copies of
+    // it, turned about its corners, fill the band round it.
+    var pdef = PROJ.projById(proj);
+    var stitch = !!(pdef && pdef.kind === 'adams2' && PROJ.aspectCoord(proj));
+    var fit = stitch ? MAPGEO.STITCH_FIT : 1;
+    var pad = stitch ? 0 : 12, MW = 960, MH = Math.round(MW * spanY / spanX);
     var W = MW + 2 * pad, H = MH + 2 * pad;
-    var k = Math.min(MW / spanX, MH / spanY);
+    var k = Math.min(MW / spanX, MH / spanY) * fit;
     function px(x, y) { return [W / 2 + (x - cx) * k, H / 2 - (y - cy) * k]; }
 
     function segD(seg, close) {
@@ -269,6 +278,14 @@
       ' ' + H + '" width="' + W + '" height="' + H + '"' +
       ' font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">');
     out.push('<clipPath id="tm-lens"><path d="' + lens + '"/></clipPath>');
+    // The map is one group, so a stitched plate can stamp it as copies.
+    // Behind a stitched plate, ocean: it hides the hairlines where copies
+    // abut.
+    if (stitch) {
+      out.push('<rect width="' + W + '" height="' + H + '" fill="' +
+        pal.ocean + '"/>');
+    }
+    out.push(stitch ? '<defs><g id="tm-map">' : '<g>');
     out.push('<path d="' + lens + '" fill="' + pal.ocean + '"/>');
     out.push('<g clip-path="url(#tm-lens)">');
 
@@ -381,6 +398,28 @@
     view.draw(m, data);
     if (!coastDrawn) m.coast();
     out.push('</g>');
+    out.push(stitch ? '</g></defs>' : '</g>');
+    if (stitch) {
+      // Copies first, the map itself last; only the map carries an outline,
+      // the one real edge. A tile's projected transform T becomes the plate
+      // transform px∘T∘px⁻¹.
+      var tiles = MAPGEO.stitchTiles(coord, proj,
+        { px0: cx, py0: cy, spanX: spanX, spanY: spanY },
+        { x0: cx - W / 2 / k, x1: cx + W / 2 / k,
+          y0: cy - H / 2 / k, y1: cy + H / 2 / k });
+      function inv(x, y) { return [cx + (x - W / 2) / k, cy - (y - H / 2) / k]; }
+      tiles.slice(1).concat([tiles[0]]).forEach(function (T) {
+        function P(x, y) {
+          var q = inv(x, y), t = MAPGEO.affApply(T, q[0], q[1]);
+          return px(t[0], t[1]);
+        }
+        var o = P(0, 0), u = P(1, 0), v = P(0, 1);
+        out.push('<use href="#tm-map" transform="matrix(' +
+          [u[0] - o[0], u[1] - o[1], v[0] - o[0], v[1] - o[1], o[0], o[1]]
+            .map(function (n) { return Math.round(n * 1e4) / 1e4; })
+            .join(' ') + ')"/>');
+      });
+    }
     out.push('<path d="' + lens + '" fill="none" stroke="' + pal.edge +
       '" stroke-width="1"/>');
     if (view.labels) view.labels(m, data);
@@ -408,10 +447,13 @@
       '  color:var(--text); border:1px solid var(--border); border-radius:4px;' +
       '}' +
       '.thematic-plate { margin-top:0.8rem; }' +
-      // The north and south framings are portraits twice as tall as wide:
-      // capped so the whole map fits a screen (viewBox keeps it centred).
-      '.thematic-plate svg { display:block; width:100%; height:auto;' +
-      '  max-height:85vh; }' +
+      // Sized by its own aspect ratio, capped at the plate's width and the
+      // screen's height (the north and south framings are portraits twice
+      // as tall as wide), and centred. The box is then exactly the viewBox,
+      // which overflow:hidden needs: a stitched plate's copies run past it,
+      // and the page should show what Save SVG exports.
+      '.thematic-plate svg { display:block; width:auto; height:auto;' +
+      '  max-width:100%; max-height:85vh; margin:0 auto; overflow:hidden; }' +
       '.thematic-empty { aspect-ratio:2 / 1; display:flex; align-items:center;' +
       '  justify-content:center; color:var(--muted); font-size:0.9rem; }' +
       '.thematic-legend { display:flex; gap:1rem; flex-wrap:wrap;' +

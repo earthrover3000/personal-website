@@ -1523,51 +1523,21 @@
     }
 
     // ---- Spilhaus square: stitching past the edges -----------------------------
-    // Adams II's edges are glued in pairs at its two POLE corners (the singular points, inland in
-    // Argentina and in China): the two edges meeting at such a corner are the two sides of one
-    // cut, and the map continues across either one as the whole square turned 90° about that
-    // corner (checked numerically against the kernel). Applying those four turns over and over
-    // tiles the plane, so the cut-off ocean carries on round the far side as it does on the globe.
+    // The tiling is the engine's (MAPGEO.stitchTiles, where the geometry is explained);
+    // this map only decides when it is on and paints the tiles.
     var stampCache = { key: '', canvas: null };                        // the square, pre-painted for the copies (see draw)
-    var STITCH_FIT = 0.8;                                               // the square's share of the canvas while stitched (zoom 100%)
+    var STITCH_FIT = MAPGEO.STITCH_FIT;                                 // the square's share of the canvas while stitched (zoom 100%)
+    var affApply = MAPGEO.affApply;
     function stitchOn() {
       var p = PROJ.projById(state.projection);
       return !!(state.stitch && p && p.kind === 'adams2' && pinnedCoord());
     }
-    function affMul(A, B) {                                             // (A∘B)(p) = A(B(p)); [a,b,c,d,e,f] as canvas: x' = a x + c y + e, y' = b x + d y + f
-      return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1], A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
-              A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
-    }
-    function affApply(T, x, y) { return [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]]; }
-    function turnAbout(k, deg) {                                        // rotate by deg about point k
-      var t = deg * Math.PI / 180, c = Math.round(Math.cos(t)), s = Math.round(Math.sin(t));   // quarter turns only: exact
-      return [c, s, -s, c, k[0] - c * k[0] + s * k[1], k[1] - s * k[0] - c * k[1]];
-    }
     // Every tile whose square meets the view `win` (projected rect), breadth-first from the map itself.
     function stitchTiles(win) {
-      var coord = activeCoord(), proj = state.projection, G = geom();
-      var kN = PROJ.projectDomain(coord, proj, 90, 0), kS = PROJ.projectDomain(coord, proj, -90, 0);
-      var gens = [turnAbout(kN, 90), turnAbout(kN, -90), turnAbout(kS, 90), turnAbout(kS, -90)];
-      var hx = G.spanX / 2, hy = G.spanY / 2, corners = [[G.px0 - hx, G.py0 - hy], [G.px0 + hx, G.py0 - hy], [G.px0 + hx, G.py0 + hy], [G.px0 - hx, G.py0 + hy]];
-      var x0 = win.bx0, x1 = win.bx0 + win.sx, y1 = win.by1, y0 = win.by1 - win.sy;
-      function meets(T) {
-        var a = Infinity, b = -Infinity, c = Infinity, d = -Infinity, i, q;
-        for (i = 0; i < 4; i++) { q = affApply(T, corners[i][0], corners[i][1]); a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); }
-        return b > x0 && a < x1 && d > y0 && c < y1;
-      }
-      function key(T) { var q = affApply(T, G.px0, G.py0); return Math.round(q[0] * 1e4) + ',' + Math.round(q[1] * 1e4); }   // one tile per position (the tiling never stacks two)
-      var I = [1, 0, 0, 1, 0, 0], tiles = [I], seen = {}, queue = [I], i, n;
-      seen[key(I)] = 1;
-      while (queue.length && tiles.length < 64) {
-        var T = queue.shift();
-        for (i = 0; i < gens.length; i++) {
-          n = affMul(T, gens[i]);
-          var k = key(n);
-          if (seen[k] || !meets(n)) continue;
-          seen[k] = 1; tiles.push(n); queue.push(n);
-        }
-      }
-      return tiles;
+      var G = geom();
+      return MAPGEO.stitchTiles(activeCoord(), state.projection,
+        { px0: G.px0, py0: G.py0, spanX: G.spanX, spanY: G.spanY },
+        { x0: win.bx0, x1: win.bx0 + win.sx, y0: win.by1 - win.sy, y1: win.by1 });
     }
 
     function lin(a, b, n) { var o = []; for (var i = 0; i < n; i++) o.push(a + (b - a) * i / (n - 1)); return o; }

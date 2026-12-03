@@ -348,9 +348,69 @@
     return byCode;
   }
 
+  // ---- Spilhaus square: stitching past the edges ----------------------------
+  // Moved here from world-map.js 2026-12-03, so the Great Circle Mapper and
+  // the Thematic Maps tile the square from one definition.
+  // Adams II's edges are glued in pairs at its two POLE corners (the singular
+  // points, inland in Argentina and in China): the two edges meeting at such a
+  // corner are the two sides of one cut, and the map continues across either
+  // one as the whole square turned 90° about that corner (checked numerically
+  // against the kernel). Applying those four turns over and over tiles the
+  // plane, so the cut-off ocean carries on round the far side as on the globe.
+  // Transforms are affine [a,b,c,d,e,f] in PROJECTED space, as canvas has
+  // them: x' = a x + c y + e, y' = b x + d y + f.
+  var STITCH_FIT = 0.8;   // the square's share of the view while stitched
+  function affMul(A, B) {                                // (A∘B)(p) = A(B(p))
+    return [A[0] * B[0] + A[2] * B[1], A[1] * B[0] + A[3] * B[1],
+            A[0] * B[2] + A[2] * B[3], A[1] * B[2] + A[3] * B[3],
+            A[0] * B[4] + A[2] * B[5] + A[4], A[1] * B[4] + A[3] * B[5] + A[5]];
+  }
+  function affApply(T, x, y) {
+    return [T[0] * x + T[2] * y + T[4], T[1] * x + T[3] * y + T[5]];
+  }
+  function turnAbout(k, deg) {           // rotate by deg about point k; quarter turns only, so exact
+    var t = deg * Math.PI / 180, c = Math.round(Math.cos(t)), s = Math.round(Math.sin(t));
+    return [c, s, -s, c, k[0] - c * k[0] + s * k[1], k[1] - s * k[0] - c * k[1]];
+  }
+  // Every tile whose square meets the projected window `win` {x0,x1,y0,y1},
+  // breadth-first from the map itself (the identity, first). `sq` is the
+  // square's projected box {px0,py0,spanX,spanY}; at most `max` tiles (64).
+  function stitchTiles(coord, projId, sq, win, max) {
+    var kN = PROJ.projectDomain(coord, projId, 90, 0), kS = PROJ.projectDomain(coord, projId, -90, 0);
+    var gens = [turnAbout(kN, 90), turnAbout(kN, -90), turnAbout(kS, 90), turnAbout(kS, -90)];
+    var hx = sq.spanX / 2, hy = sq.spanY / 2;
+    var corners = [[sq.px0 - hx, sq.py0 - hy], [sq.px0 + hx, sq.py0 - hy],
+                   [sq.px0 + hx, sq.py0 + hy], [sq.px0 - hx, sq.py0 + hy]];
+    function meets(T) {
+      var a = Infinity, b = -Infinity, c = Infinity, d = -Infinity, i, q;
+      for (i = 0; i < 4; i++) {
+        q = affApply(T, corners[i][0], corners[i][1]);
+        a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]);
+      }
+      return b > win.x0 && a < win.x1 && d > win.y0 && c < win.y1;
+    }
+    function key(T) {                    // one tile per position (the tiling never stacks two)
+      var q = affApply(T, sq.px0, sq.py0);
+      return Math.round(q[0] * 1e4) + ',' + Math.round(q[1] * 1e4);
+    }
+    var I = [1, 0, 0, 1, 0, 0], tiles = [I], seen = {}, queue = [I], i, n;
+    seen[key(I)] = 1;
+    while (queue.length && tiles.length < (max || 64)) {
+      var T = queue.shift();
+      for (i = 0; i < gens.length; i++) {
+        n = affMul(T, gens[i]);
+        var k = key(n);
+        if (seen[k] || !meets(n)) continue;
+        seen[k] = 1; tiles.push(n); queue.push(n);
+      }
+    }
+    return tiles;
+  }
+
   root.MAPGEO = {
     cutPieces: cutPieces, boundary: boundary,
     ringFillPolys: ringFillPolys, ringOutlineArcs: ringOutlineArcs, lineSegs: lineSegs,
-    bandFillPolys: bandFillPolys, gridFillPolys: gridFillPolys, domainCapPolys: domainCapPolys
+    bandFillPolys: bandFillPolys, gridFillPolys: gridFillPolys, domainCapPolys: domainCapPolys,
+    stitchTiles: stitchTiles, affApply: affApply, STITCH_FIT: STITCH_FIT
   };
 })(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));
