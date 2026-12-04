@@ -33,7 +33,10 @@
       line-height: inherit; }
     .edit-popover .pop-note { font-size: 0.8rem; color: var(--muted);
                               margin: 0.4rem 0 0; max-width: 18rem; }
-    .edit-popover .pop-switch { display: flex; align-items: center;
+    /* A switch's box sits BESIDE its words: .pop-field stacks its
+       parts, which put every tick above its label. */
+    .edit-popover .pop-switch { display: flex; flex-direction: row;
+                                align-items: center;
                                 gap: 0.4rem; cursor: pointer; }
     .edit-popover button.linkish { background: none; border: 0; padding: 0;
       font: inherit; color: var(--accent); cursor: pointer; }

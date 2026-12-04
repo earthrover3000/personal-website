@@ -1903,8 +1903,24 @@ whenSettled(function () {
         if (a == null || b == null) return null;
         return b - a;
       };
-      const deltaAt = (i, key) => change(span24[i], key);
-      const todayAt = (i, key) => change(spanToday[i], key);
+      // AT REST, THIS MOMENT (user request 2026-12-04: the Noticeboard
+      // card read today 0 while this readout still read yesterday's
+      // +7,023). Unhovered, the newest point's `24h` and `today` are
+      // counted at NOW, as board_feed._day_changes counts the card's:
+      // changeSpans over the readings plus this moment, whose figure is
+      // the newest reading's. Past 04:00 with no reading yet, today is
+      // 0. The line itself still ends at its reading (or check).
+      // Only the tail is passed: the edges lie within two sleep days.
+      function spansNow() {
+        const n = dates.length;
+        const nowMs = Math.max(Date.now(), +dates[n - 1]);
+        let k = n - 1;
+        while (k > 0 && +dates[k] >= nowMs - 3 * DAY_MS) k--;
+        const ms = dates.slice(k).map(d => +d);
+        const s = dayCut.changeSpans([...ms, nowMs], TZ)[ms.length];
+        const at = sp => sp && [sp[0] + k, Math.min(sp[1] + k, n - 1)];
+        return [at(s.day), at(s.today)];
+      }
       // The `today` column: snapshots, or a live point — a day per point
       // (the Days view, a public page) has no today of its own (user
       // decisions 2026-11-08, 2026-11-22), so a past day reads a dash
@@ -1916,8 +1932,6 @@ whenSettled(function () {
       // first block, `blk-first`).
       const changeText = (span, k, d) => d === null ? DASH
         : firstIn(span, k) ? `(${fmtCount(d)})` : fmtDelta(d);
-      const fmtTodayText = (i, k) =>
-        changeText(spanToday[i], k, todayAt(i, k));
 
       // ── Pinned value columns ──────────────────────────────────
       // Counts are not all the same width (41,578 → 115,793), so an auto track
@@ -1972,8 +1986,6 @@ whenSettled(function () {
         const n = Math.round(1000 * (Math.log(v) - Math.log(u)));
         return n === 0 ? '0' : (n > 0 ? '+' : '−') + Math.abs(n);
       };
-      const lnDeltaText = (i, key) => lnChange(span24[i], key);
-      const lnTodayText = (i, key) => lnChange(spanToday[i], key);
       // EVERY WIDTH IN ONE READ (2026-11-23): each text goes into one hidden
       // box and the box is measured once. A single probe rewritten and read
       // per text forced a style pass each time, ~800 ms of Workshop Stats'
@@ -2065,7 +2077,11 @@ whenSettled(function () {
       // point i (user decision 2026-11-16): its date marked *, the All
       // projects line's projected value (under its key `k`), its rate a
       // day under 24h, no today; any part beside it a dash.
-      function renderReadout(i, proj) {
+      function renderReadout(i, proj, atRest) {
+        // At rest on the newest point: the changes at this moment.
+        const [s24, sToday] = atRest && !proj && !dayGranular && dayCut
+          && i === points.length - 1 && i >= 0
+          ? spansNow() : [span24[i], spanToday[i]];
         // A projection is a guess: whole lines, whole lines a day (user
         // decision 2026-11-16); a share keeps its place.
         const whole = v => shareOn() ? v : Math.round(v);
@@ -2155,8 +2171,8 @@ whenSettled(function () {
         for (const [cls, label, k, name, ro, still] of rows) {
           if (cls === 'rule') { html += '<span class="ch-rule"></span>'; continue; }
           const d = still ? null : proj ? (k === pk ? whole(proj.rate) : null)
-            : deltaAt(i, k);
-          const lnD = still ? DASH : !proj ? lnDeltaText(i, k)
+            : change(s24, k);
+          const lnD = still ? DASH : !proj ? lnChange(s24, k)
             : d === null || !(p[k] - d > 0) ? DASH
             : '+' + Math.round(1000 * (Math.log(p[k]) - Math.log(p[k] - d)));
           html += `<span class="ch-field ${cls}"`
@@ -2166,10 +2182,11 @@ whenSettled(function () {
             '</span>' +
             `<span class="ch-val ch-d">${ln ? lnD
               : proj ? (d === null ? DASH : fmtDelta(d))
-              : changeText(span24[i], k, d)}` +
+              : changeText(s24, k, d)}` +
             '</span>' +
             (two ? `<span class="ch-val ch-d">${proj || still ? DASH
-              : ln ? lnTodayText(i, k) : fmtTodayText(i, k)}</span>` : '') +
+              : ln ? lnChange(sToday, k)
+              : changeText(sToday, k, change(sToday, k))}</span>` : '') +
             (name ? `<span class="ch-name">${name[0]}</span>` +
               `<span class="ch-name ch-name-share">${name[1]}</span>` : '') +
             '</span>';
@@ -2302,8 +2319,15 @@ whenSettled(function () {
         activeProj = NaN;
         setPinned(false);
         chLayer.style.display = 'none';
-        renderReadout(restIndex());
+        renderReadout(restIndex(), null, true);
       }
+      // A page left open across 04:00 turns its day with the card: the
+      // resting readout is redrawn each minute.
+      setInterval(() => {
+        if (activeIdx < 0 && isNaN(activeProj) && !pinned) {
+          renderReadout(restIndex(), null, true);
+        }
+      }, 60000);
 
       // The snapshot under a pointer event, or -1 for "pointing at nothing".
       function indexAt(evt) {
