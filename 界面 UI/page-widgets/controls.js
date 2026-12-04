@@ -237,3 +237,21 @@ export function keepScroll(key, scroller = null) {
     else window.scrollTo(0, y);
   };
 }
+
+// AN EMPTY SECTION STILL SHOWS (user decision 2026-12-04: "show section
+// names even if it's empty … with a uniform standard hint, like no
+// entries", SSOT). A page that draws its entries under sections — a
+// split page's To have and Had, any list in parts — draws every section
+// it has, empty or not, and an empty one holds this hint and nothing
+// else: one sentence, the same on every page, dressed by docs.css's
+// `.empty-hint`. The words live here, with the controls', so no page
+// writes its own.
+export const EMPTY_HINT = 'No entries.';
+
+/** The hint an empty section holds (`EMPTY_HINT`). */
+export function emptyHint() {
+  const p = document.createElement('p');
+  p.className = 'empty-hint';
+  p.textContent = EMPTY_HINT;
+  return p;
+}

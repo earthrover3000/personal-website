@@ -293,12 +293,28 @@ body {
                    max-width: var(--split-column); }
 .container.split > .page-side,
 .container.split > .page-pane { flex: 1; min-width: 0; }
+/* ITS TITLE STARTS WHERE EVERY PAGE'S DOES (user decisions 2026-12-04:
+   "the title has space on the left, but the two columns should still
+   start from the very left and very right"): the trail, the h1 and the
+   status line are inset by what the split column is wider than the
+   column on each side, so they stand where `.container` starts on every
+   other page, and the halves keep their full width. The side is
+   (split − gap) / 2 wide, so the inset is the side's width less half of
+   (column − gap): 120px at full width, nothing once the split page is no
+   wider than the column. Checked that day on every split page at
+   1100–1920px: no line that was one became two. */
+.container.split > .page-side > :is(.crumb-line, h1, .head-meta) {
+  margin-left: max(0px,
+                   calc(100% - (var(--column) - var(--halves-gap)) / 2));
+}
 .container.split > .page-pane {
   position: sticky; top: var(--edge-y);
   max-height: calc(100vh - 2 * var(--edge-y)); overflow-y: auto;
 }
 @media (max-width: 600px) {
   .container.split { flex-direction: column; gap: 0; }
+  .container.split > .page-side > :is(.crumb-line, h1, .head-meta) {
+    margin-left: 0; }
   .container.split > .page-pane { position: static; max-height: none;
     overflow-y: visible; margin-top: 1rem; }
 }
@@ -1894,7 +1910,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="home/">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Protected Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,206 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04T07:42:55Z" title="2026-12-04 07:42 UTC" class="relative-time">2026-12-04</time></p>
+<p class="head-meta"><a href="site-stats/">27,206 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04T09:53:39Z" title="2026-12-04 09:53 UTC" class="relative-time">2026-12-04</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

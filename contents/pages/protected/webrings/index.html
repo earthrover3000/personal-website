@@ -289,12 +289,28 @@ body {
                    max-width: var(--split-column); }
 .container.split > .page-side,
 .container.split > .page-pane { flex: 1; min-width: 0; }
+/* ITS TITLE STARTS WHERE EVERY PAGE'S DOES (user decisions 2026-12-04:
+   "the title has space on the left, but the two columns should still
+   start from the very left and very right"): the trail, the h1 and the
+   status line are inset by what the split column is wider than the
+   column on each side, so they stand where `.container` starts on every
+   other page, and the halves keep their full width. The side is
+   (split − gap) / 2 wide, so the inset is the side's width less half of
+   (column − gap): 120px at full width, nothing once the split page is no
+   wider than the column. Checked that day on every split page at
+   1100–1920px: no line that was one became two. */
+.container.split > .page-side > :is(.crumb-line, h1, .head-meta) {
+  margin-left: max(0px,
+                   calc(100% - (var(--column) - var(--halves-gap)) / 2));
+}
 .container.split > .page-pane {
   position: sticky; top: var(--edge-y);
   max-height: calc(100vh - 2 * var(--edge-y)); overflow-y: auto;
 }
 @media (max-width: 600px) {
   .container.split { flex-direction: column; gap: 0; }
+  .container.split > .page-side > :is(.crumb-line, h1, .head-meta) {
+    margin-left: 0; }
   .container.split > .page-pane { position: static; max-height: none;
     overflow-y: visible; margin-top: 1rem; }
 }

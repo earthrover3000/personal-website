@@ -38,6 +38,7 @@
 // pasted into Origin's [e] Execute, or clicked where links open Origin.
 
 import './copy-text.js';      // window.copyButton, for the restart link
+import './wait-fetch.js';     // window.waitFetch: a read rides out a restart
 
 export const RESTART_LINK = 'origin://web/helpers';
 
@@ -127,10 +128,14 @@ function readError(status, what) {
   return new Error('The ' + what + ' could not be read (' + status + ').');
 }
 
+// A READ WAITS OUT A RESTART (wait-fetch.js, 2026-12-04): a helper or
+// the website server coming back up is a few seconds of "Reconnecting…",
+// not an error. A write does not wait: a request that may have arrived is
+// not sent twice.
 export async function getJson(url, { what = 'list' } = {}) {
   let res;
   try {
-    res = await fetch(url, { cache: 'no-store' });
+    res = await window.waitFetch(url, { cache: 'no-store' });
   } catch (e) {
     throw new Error('The local server did not answer.');
   }

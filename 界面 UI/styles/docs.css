@@ -676,6 +676,10 @@ span.inline-edit:empty { display: inline-block; min-width: 3ch; }
    decision 2026-10-30: it was a "▾ Hide tasks" line of its own). */
 .section-collapse { margin-top: 0.5rem; }
 .section-collapse > summary { display: none; }
+/* AN EMPTY SECTION'S HINT (user decision 2026-12-04; controls.js
+   `emptyHint`, its words): every section a page has is drawn, and an
+   empty one holds this one muted line. */
+.empty-hint { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0; }
 /* Every heading level carries one (user decision 2026-10-30), all in
    the same margin column; a page heading's fold hides the siblings below
    it with hidden="until-found", whose box Chrome keeps — so its margins

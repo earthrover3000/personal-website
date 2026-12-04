@@ -178,14 +178,19 @@
   // vault to reach.
   const DATA_BASE = window.PLAN_DATA_BASE || 'plans/';
 
+  // Each read waits out a server restart where the page loads the shelf's
+  // wait-fetch.js (user decision 2026-12-04): "Reconnecting…" for a few
+  // seconds, not an error. A page without it reads as before.
+  const get = window.waitFetch || fetch;
+
   async function fetchYamlFiles() {
     const [structRes, entriesRes, devRes, builtRes, pvRes, linksRes] = await Promise.all([
-      fetch(`plans/${APP_PLAN_ID}-structure.yaml`),
-      fetch(`${DATA_BASE}${APP_PLAN_ID}-entries.yaml`),
-      fetch(`${DATA_BASE}${APP_PLAN_ID}-dev.yaml`),
-      fetch('plans/built-pages.json').catch(() => null),
-      fetch('plans/plan-versions.json').catch(() => null),
-      Links ? fetch(`${DATA_BASE}${APP_PLAN_ID}-links.yaml`)
+      get(`plans/${APP_PLAN_ID}-structure.yaml`),
+      get(`${DATA_BASE}${APP_PLAN_ID}-entries.yaml`),
+      get(`${DATA_BASE}${APP_PLAN_ID}-dev.yaml`),
+      get('plans/built-pages.json').catch(() => null),
+      get('plans/plan-versions.json').catch(() => null),
+      Links ? get(`${DATA_BASE}${APP_PLAN_ID}-links.yaml`)
         .catch(() => null) : null,
     ]);
     if (!structRes.ok) {
