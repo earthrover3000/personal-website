@@ -33,9 +33,14 @@
 // already there.
 
 (function () {
-  function slugify(s) {
-    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // A heading's anchor: 引擎 Engines/slug's rule, quiet ('' for a
+  // Chinese-only heading, which then gets none). slug.js loads first —
+  // or, where this file is inlined, is inlined before it.
+  if (!window.Slug) {
+    console.error('page-nav.js: 引擎 Engines/slug/slug.js must load first');
+    return;
   }
+  var slugify = window.Slug.address;
 
   // ---- Collapsed-by-default sections --------------------------------
   // Styles are injected here (not base.css) so the whole convention —

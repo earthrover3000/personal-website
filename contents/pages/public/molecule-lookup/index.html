@@ -20,6 +20,8 @@
   <!-- page-nav.js auto-injects search + Contents nav whenever the page has
        2+ <h2> children. No-op here (single section) but kept for consistency
        with the other content pages. -->
+  <!-- Not deferred: the page script below names collections by it. -->
+  <script src="../../../../引擎 Engines/slug/slug.js"></script>
   <script src="../../../../界面 UI/page-widgets/page-nav.js" defer></script>
   <style>
     /* Page-specific rules — scoped to .container > * per the css-leak-defense
@@ -1097,18 +1099,24 @@
   // that has never heard of it — the bare formula the ?q= rule exists to
   // prevent.
   //
-  // `id` is optional on a collection; only one that is linked to needs one.
+  // A collection's id is the slug of its tab label (引擎 Engines/slug, user
+  // decision 2026-12-04): every collection has one and none is typed, so
+  // "Organic acids" is ?collection=organic-acids. A bare ?collection= (no
+  // ?q=) is the tab's own address, so it opens that tab, and is what a
+  // click on a tab writes (collAddress below).
+  function collSlug(c) { return window.Slug.address(c.tab || c.title); }
   function readUrlCollection() {
     var id = "", q = readUrlQuery();
     try {
       id = (new URLSearchParams(window.location.search)).get("collection");
     } catch (e) { id = ""; }
-    if (!id || !q || typeof COLLECTIONS === "undefined") return null;
+    if (!id || typeof COLLECTIONS === "undefined") return null;
     // Trusted only against COLLECTIONS, never echoed into the page.
     var want = q.toLowerCase();
     for (var i = 0; i < COLLECTIONS.length; i++) {
       var c = COLLECTIONS[i];
-      if (c.id !== id || c.reference) continue;
+      if (collSlug(c) !== id || c.reference) continue;
+      if (!q) return { index: i, q: "" };
       for (var g = 0; g < c.groups.length; g++) {
         for (var r = 0; r < c.groups[g].items.length; r++) {
           if (String(c.groups[g].items[r][0]).toLowerCase() === want) {
@@ -1153,6 +1161,10 @@
       if (pinned && pinned.smiles) {
         url += (url.indexOf("?") < 0 ? "?" : "&") + "vs=" + encodeURIComponent(pinned.smiles);
       }
+      // The open Collections tab rides along, so the address names it (and
+      // a row's molecule is then the ?q=&collection= link it always was).
+      var coll = collAddress();
+      if (coll) url += (url.indexOf("?") < 0 ? "?" : "&") + "collection=" + coll;
       if (push) window.history.pushState({ q: q }, "", url);
       else window.history.replaceState({ q: q }, "", url);
     } catch (e) { /* history unavailable — the page just doesn't track URLs */ }
@@ -4775,6 +4787,14 @@
   // Which family the panel is showing. Collections and Reference share the
   // panel, its tab strip and its arrow-key cursor; only the data differs.
   var panelSet = (storedMode === "reference") ? "reference" : "collections";
+  // The open Collections tab's slug, or "" when the panel is not showing
+  // Collections. Reference tabs have no address: their rows resolve from
+  // their own SMILES, so a ?collection= there would vouch for nothing.
+  function collAddress() {
+    if (!collectionsMode || panelSet !== "collections") return "";
+    var c = COLLECTIONS[collIndex];
+    return c ? collSlug(c) : "";
+  }
   function activeSets() { return panelSet === "reference" ? REFERENCE : COLLECTIONS; }
 
   // The header carries a tab per collection and the pair count; the full title
@@ -4920,6 +4940,8 @@
       renderCollections();
     }
     if (was === collectionsMode) return;
+    // Entering or leaving Collections adds or drops its tab's address.
+    writeUrl(readUrlQuery(), false, readUrlLabel());
     applyMode();
     // Re-run so the card matches the mode you are now in. Leaving Collections is
     // the case that matters: a molecule picked from the cache has no ring names
@@ -4945,6 +4967,7 @@
     collIndex = i;
     lsSet(LS_TAB + panelSet, String(i));   // this family's tab, remembered
     renderCollections();
+    writeUrl(readUrlQuery(), false, readUrlLabel());   // its address
   });
 
   // Reopen the panel the card was left in. Last, so setPanelMode and the
@@ -4953,6 +4976,9 @@
   // top of it. A ?q= link has already forced storedMode to "custom" above,
   // so a shared link still arrives in the mode that can resolve it.
   if (storedMode !== "custom") setPanelMode(storedMode, true);
+  // Arriving in Collections (a link, or the panel left open last visit):
+  // the address names the tab from the start.
+  if (collectionsMode) writeUrl(readUrlQuery(), false, readUrlLabel());
   // Walking the list with the arrow keys, loading each molecule as you land on
   // it. The panel stays open throughout: the collections panel is a second state
   // of the INPUT card, so the output card beside it is free to show whatever the
@@ -5024,7 +5050,7 @@
     }
     if (collRowEl) collRowEl.scrollIntoView({ block: "nearest" });
   }
-  if (urlColl) markUrlCollRow();
+  if (urlColl && urlColl.q) markUrlCollRow();
 
   document.addEventListener("keydown", function (ev) {
     if (ev.key === "Escape" && collOpen()) { setPanelMode("custom"); return; }

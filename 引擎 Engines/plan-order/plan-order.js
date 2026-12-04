@@ -38,10 +38,15 @@
 // whose entries are ALL sub-groups ({title, entries}) renders each sub-group as
 // its own numbered heading (leaves and sub-groups never mix in one page).
 
+// The slug rule is 引擎 Engines/slug's, loaded before this file in a page
+// (<script src=".../slug/slug.js">) and required beside it in Node.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.PlanOrder = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory(require('../slug/slug.js'));
+  } else if (!root.Slug) {
+    console.error('plan-order.js: 引擎 Engines/slug/slug.js must load first');
+  } else root.PlanOrder = factory(root.Slug);
+})(typeof self !== 'undefined' ? self : this, function (Slug) {
   'use strict';
 
   // A status is a roadmap version token with an optional one-letter prefix from
@@ -247,9 +252,9 @@
   function isSubgroup(it) {
     return it && typeof it === 'object' && it.entries && it.title;
   }
-  function slugify(s) {
-    return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  }
+  // A heading's anchor: the shared rule, quiet ('' for a Chinese-only
+  // title), as page-nav's are.
+  var slugify = Slug.address;
 
   // Bilingual fields are symmetric `<base>_en/_zh/_raw` trios. These resolve one
   // onto the normalized display model, reading the new keys first and falling

@@ -637,7 +637,6 @@ var COLLECTIONS = [
  },
  {
   "ceiling": "protected",
-  "id": "food-intolerances",
   "tab": "Food intolerances",
   "title": "The molecules behind my food intolerances",
   "note": "Every individual chemical named on the Food intolerances page, under the class it sits in there. Each row says where it sits and which foods carry it.",

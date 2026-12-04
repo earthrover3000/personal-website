@@ -324,9 +324,8 @@
     return ol;
   }
 
-  function slugify(s) {
-    return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  }
+  // plan-order's, which is 引擎 Engines/slug's quiet rule.
+  const slugify = PlanOrder.slugify;
 
   function appendAddRow(parent, ul) {
     const row = document.createElement('div');

@@ -1621,7 +1621,54 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 </style>
 <link rel="preload" href="/lifespan-atlas/protected/app/fonts/Caveat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:"Caveat";font-weight:600;font-style:normal;font-display:block;src:url("/lifespan-atlas/protected/app/fonts/Caveat-SemiBold.woff2") format("woff2")}</style>
-<script>// page-nav.js — shared in-page search + navigation wiring (was auto-toc.js).
+<script>// slug — a name as it reads in an address: the browser's half of the one
+// rule (slug/__init__.py says it, and why). Lowercase; every run of
+// anything but a–z and 0–9 becomes one '-'; none at either end. A name
+// with nothing left throws: every name has an English half.
+// cases.json holds both halves to the same answers (check.mjs).
+//
+// One file for every kind of reader (user, 2026-12-04: "make it SSOT
+// whenever reasonable"): a classic <script> (page-nav, plan-order and
+// plan-chrome are classic, and some pages inline page-nav) gets
+// `globalThis.Slug`; a module imports it for that side effect and reads
+// the same global; Node require()s it (plan-order's cli.js).
+(function (root, api) {
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Slug = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, (function () {
+  function slug(name) {
+    var out = String(name).toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!out) {
+      throw new Error('slug: ' + JSON.stringify(name) + ' has no letters '
+        + 'or digits to address it by — give it an English name');
+    }
+    return out;
+  }
+
+  // The same rule, quiet: '' for a name with nothing left. For anchors a
+  // page makes from whatever headings it is given (page-nav, the plan
+  // trees), where a Chinese-only heading simply gets no anchor instead of
+  // stopping the page — the one place an empty slug is not an error.
+  function address(name) {
+    try { return slug(name); } catch (e) { return ''; }
+  }
+
+  // slug of each name, a repeat taking -2, -3, … in order.
+  function unique(names) {
+    var seen = new Set();
+    return names.map(function (name) {
+      var base = slug(name), s = base;
+      for (var k = 2; seen.has(s); k++) s = base + '-' + k;
+      seen.add(s);
+      return s;
+    });
+  }
+
+  return { slug: slug, address: address, unique: unique };
+})());
+
+// page-nav.js — shared in-page search + navigation wiring (was auto-toc.js).
 //
 // Two responsibilities, dispatched from DOM structure (no per-page opt-in):
 //
@@ -1656,9 +1703,14 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 // already there.
 
 (function () {
-  function slugify(s) {
-    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // A heading's anchor: 引擎 Engines/slug's rule, quiet ('' for a
+  // Chinese-only heading, which then gets none). slug.js loads first —
+  // or, where this file is inlined, is inlined before it.
+  if (!window.Slug) {
+    console.error('page-nav.js: 引擎 Engines/slug/slug.js must load first');
+    return;
   }
+  var slugify = window.Slug.address;
 
   // ---- Collapsed-by-default sections --------------------------------
   // Styles are injected here (not base.css) so the whole convention —
@@ -1910,7 +1962,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="home/">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Protected Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,206 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04T09:53:39Z" title="2026-12-04 09:53 UTC" class="relative-time">2026-12-04</time></p>
+<p class="head-meta"><a href="site-stats/">27,250 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04T10:13:37Z" title="2026-12-04 10:13 UTC" class="relative-time">2026-12-04</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

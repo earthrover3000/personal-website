@@ -1,0 +1,21 @@
+{
+  "slug": [
+    ["History", "history"],
+    ["Part Outline", "part-outline"],
+    ["Daily lines", "daily-lines"],
+    ["Coverage 🟢", "coverage"],
+    ["  By Plan  ", "by-plan"],
+    ["Over Time", "over-time"],
+    ["Referral ask", "referral-ask"],
+    ["What's next?", "what-s-next"],
+    ["2026 → 2027", "2026-2027"],
+    ["人生蓝图 Life Blueprint", "life-blueprint"],
+    ["Café", "caf"],
+    ["a--b__c", "a-b-c"]
+  ],
+  "empty": ["", "   ", "🟢", "总体规划", "— · —"],
+  "unique": [
+    [["Plan", "Links"], ["plan", "links"]],
+    [["Plan", "plan", "PLAN!"], ["plan", "plan-2", "plan-3"]]
+  ]
+}
