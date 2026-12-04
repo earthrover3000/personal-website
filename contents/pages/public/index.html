@@ -1661,7 +1661,11 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
       // .toc summary markers in base.css.
       'h2.pn-toggle { cursor:pointer; }' +
       'h2.pn-toggle::after { content:"\\25B8"; float:right; color:var(--muted); font-size:0.8em; }' +
-      'h2.pn-toggle[aria-expanded="true"]::after { content:"\\25BE"; }';
+      'h2.pn-toggle[aria-expanded="true"]::after { content:"\\25BE"; }' +
+      // A plan-style section heading (docs.css h2.section-title) folds
+      // with the plans' own marker instead: the chevron in the left
+      // margin (user decision 2026-12-04), drawn by docs.css.
+      'h2.pn-toggle.section-title::after { content:none; }';
     document.head.appendChild(style);
   }
 
@@ -1684,6 +1688,8 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
       el.classList.toggle('pn-collapsed', collapsed);
     });
     h2.setAttribute('aria-expanded', String(!collapsed));
+    var chev = h2.querySelector(':scope > .section-chevron');
+    if (chev) chev.setAttribute('aria-expanded', String(!collapsed));
     if (!collapsed) {
       // Pages lazy-init heavy widgets on this; Leaflet maps built while
       // hidden fix themselves via their window-resize listener.
@@ -1806,6 +1812,13 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
     h2s.forEach(function (h) {
       h.classList.add('pn-toggle');
       h.tabIndex = 0;
+      if (h.classList.contains('section-title')
+          && !h.querySelector(':scope > .section-chevron')) {
+        var chev = document.createElement('span');
+        chev.className = 'section-chevron';
+        chev.setAttribute('aria-hidden', 'true');
+        h.insertBefore(chev, h.firstChild);
+      }
       function toggle() { setCollapsed(h, !isCollapsed(h)); syncAllBtn(); }
       h.addEventListener('click', toggle);
       h.addEventListener('keydown', function (e) {
@@ -1879,7 +1892,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="../../../">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,177 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04" class="relative-time relative-time-coarse">2026-12-04</time></p>
+<p class="head-meta"><a href="site-stats/">27,206 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-04" class="relative-time relative-time-coarse">2026-12-04</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

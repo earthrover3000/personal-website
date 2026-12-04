@@ -56,7 +56,11 @@
       // .toc summary markers in base.css.
       'h2.pn-toggle { cursor:pointer; }' +
       'h2.pn-toggle::after { content:"\\25B8"; float:right; color:var(--muted); font-size:0.8em; }' +
-      'h2.pn-toggle[aria-expanded="true"]::after { content:"\\25BE"; }';
+      'h2.pn-toggle[aria-expanded="true"]::after { content:"\\25BE"; }' +
+      // A plan-style section heading (docs.css h2.section-title) folds
+      // with the plans' own marker instead: the chevron in the left
+      // margin (user decision 2026-12-04), drawn by docs.css.
+      'h2.pn-toggle.section-title::after { content:none; }';
     document.head.appendChild(style);
   }
 
@@ -79,6 +83,8 @@
       el.classList.toggle('pn-collapsed', collapsed);
     });
     h2.setAttribute('aria-expanded', String(!collapsed));
+    var chev = h2.querySelector(':scope > .section-chevron');
+    if (chev) chev.setAttribute('aria-expanded', String(!collapsed));
     if (!collapsed) {
       // Pages lazy-init heavy widgets on this; Leaflet maps built while
       // hidden fix themselves via their window-resize listener.
@@ -201,6 +207,13 @@
     h2s.forEach(function (h) {
       h.classList.add('pn-toggle');
       h.tabIndex = 0;
+      if (h.classList.contains('section-title')
+          && !h.querySelector(':scope > .section-chevron')) {
+        var chev = document.createElement('span');
+        chev.className = 'section-chevron';
+        chev.setAttribute('aria-hidden', 'true');
+        h.insertBefore(chev, h.firstChild);
+      }
       function toggle() { setCollapsed(h, !isCollapsed(h)); syncAllBtn(); }
       h.addEventListener('click', toggle);
       h.addEventListener('keydown', function (e) {
