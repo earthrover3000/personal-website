@@ -199,8 +199,11 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
 .uid { margin-left: 0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo,
   Consolas, monospace; font-size: 0.78em; color: var(--muted); }
 .uid.missing { color: #c0392b; font-family: inherit; }
-/* The Chinese twin — stacked on its own line under the English, tight + muted. */
-.zh { display: block; margin-top: 1px; }
+/* The Chinese twin — stacked on its own line under the English, tight + muted.
+   `.en` is the same twin the other way round, for a pair whose Chinese
+   leads (Procurement's Sourcing, user decision 2026-12-03: "make chinese
+   more prominent" — the Chinese is what goes in a shop's search box). */
+.zh, .en { display: block; margin-top: 1px; }
 /* AN ENTRY'S FIELDS, ONE STYLE EACH (user decision 2026-10-25: "unify
    field names and styles and SSOT them"). The Planning Room's names, and
    the Death Plan's since that day:
@@ -211,10 +214,10 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
      always shown under its line, and so reads as a card's SECOND LINE
      does — the Chinese twin's type, one rule for both (user, same day:
      "the same font as 列出并记录…"). */
-.zh, .field-detail { color: var(--muted); font-size: 0.85em;
+.zh, .en, .field-detail { color: var(--muted); font-size: 0.85em;
   line-height: 1.3; }
 .li-title { display: block; font-weight: 600; }
-.li-title > .zh { font-weight: 400; }
+.li-title > .zh, .li-title > .en { font-weight: 400; }
 .field-detail { white-space: pre-wrap; margin: 1px 0 0; }
 .li-detail { white-space: pre-wrap; color: var(--muted);
   font-size: 0.88rem; margin: 0.15rem 0 0.3rem; }
