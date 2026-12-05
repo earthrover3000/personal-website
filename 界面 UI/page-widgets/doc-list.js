@@ -22,6 +22,8 @@
 // (.container.split, #pane) and email.css's card (.mail).
 
 import { esc, copyText } from './email-box.js';
+import { EMPTY_HINT } from './controls.js';
+import { dragHandle, dragOrder } from './drag-order.js';
 
 const p = (cls, html) => (html ? `<p class="${cls}">${html}</p>` : '');
 
@@ -143,9 +145,11 @@ export function openOne(list, box, items, { key, idOf, draw, after }) {
 // ---- rows and groups -------------------------------------------------------
 
 // AN EMPTY SECTION SAYS SO (user decisions 2026-11-24): one line under its
-// caption, drawn as a page's `p('empty', …)` is (`.empty`).
-export const emptyRow = (text) =>
-  `<li class="row-empty empty">${esc(text)}</li>`;
+// caption, drawn as a page's `p('empty', …)` is (`.empty`). ONE HINT FOR
+// EVERY EMPTY SECTION (user decision 2026-12-04): the shelf's, controls.js
+// `EMPTY_HINT`, not words of each list's own.
+export const emptyRow = () =>
+  `<li class="row-empty empty">${esc(EMPTY_HINT)}</li>`;
 
 // One document's row: its number, its name, the ↗ that opens its file
 // when it has one, then `tail`, the page's own facts at the row's right
@@ -170,14 +174,14 @@ export function byStage(items, rows, stages, stageOf) {
 }
 
 // The groups as folds. EVERY CAPTION, EMPTY OR NOT (user decision
-// 2026-11-24), its `empty` line when it has no rows; the `archived` one
+// 2026-11-24), the empty hint when it has no rows; the `archived` one
 // only with the archive shown.
-export function docGroups(groups, { empty = {}, archived = null,
+export function docGroups(groups, { archived = null,
                                     showArchived = false } = {}) {
   return groups
     .filter(([g, r]) => r.length || g !== archived || showArchived)
     .map(([title, r, aside]) => foldGroup(title,
-      r.length ? r.join('') : emptyRow(empty[title] || ''), aside));
+      r.length ? r.join('') : emptyRow(), aside));
 }
 
 // ---- the page --------------------------------------------------------------
@@ -209,10 +213,12 @@ export function wireDocCopy(box) {
 // when it is flipped; `items` the rows' items in number order, opened by
 // `openKey`/`idOf`; `cls` the page's own class on the list's wrapper;
 // `draw(item)` the card (`docCard`'s by default) and `after(item)` what
-// wires it once drawn.
+// wires it once drawn. `drag`, when given, makes the rows draggable
+// (`wireStageDrag`, below).
 export function drawDocList({ groups, items, openKey, idOf,
                               archived = null, onArchived = () => {},
-                              draw = docCard, after = null, cls = '' }) {
+                              draw = docCard, after = null, cls = '',
+                              drag = null }) {
   const content = document.getElementById('content');
   const pane = document.getElementById('pane');
   const box = '<div class="mail doc-box" id="doc-box"></div>';
@@ -220,16 +226,50 @@ export function drawDocList({ groups, items, openKey, idOf,
     + `<div class="row site-index ${cls}"><div class="main">`
     + (groups.length
       ? `<div id="doc-list" class="doc-list">${groups.join('')}</div>`
-      : p('empty', 'None listed yet.'))
+      : p('empty', esc(EMPTY_HINT)))
     + '</div>'
     + (pane ? '' : `<div class="side">${box}</div>`) + '</div>';
   if (pane) pane.innerHTML = `<div class="${cls}">${box}</div>`;
   wireArchivedSwitch(onArchived);
   // shut until a row is clicked, and for good when there is none
   document.getElementById('doc-box').hidden = true;
+  if (drag) wireStageDrag(document.getElementById('doc-list'), items, idOf,
+                          drag);
   if (!items.length) return;
   openOne(document.getElementById('doc-list'),
           document.getElementById('doc-box'), items,
           { key: openKey, idOf, draw, after });
   wireDocCopy(document.getElementById('doc-box'));
+}
+
+// ---- dragging rows between stages ------------------------------------------
+
+// A ROW MOVES UP, DOWN, OR INTO ANOTHER STAGE BY ITS GRIP (user decisions
+// 2026-12-04, Questions and Disclosures, "any page with this flow"): the
+// shelf's drag (drag-order.js), one ⠇ per row. The folds named in
+// `stages` share one drag group, so a row dropped into another of them
+// changes its stage; every other fold (Disclosures' Supporting
+// documents) only reorders within itself. A row is an item's
+// (`data-i`, given `idOf(item)` as its id) or carries its own `data-id`.
+// `onMove({id, stage, ids, keyboard})` gets the row moved, the caption of
+// the fold it landed in and that fold's ids in their new order; the page
+// saves and redraws.
+export function wireStageDrag(list, items, idOf, { stages, onMove }) {
+  if (!list) return;
+  for (const fold of list.querySelectorAll('details.list-fold')) {
+    const ul = fold.querySelector(':scope > ul');
+    const stage = fold.dataset.fold;
+    if (!ul) continue;
+    for (const li of ul.children) {
+      if (li.dataset.i !== undefined && items[+li.dataset.i]) {
+        li.dataset.id = idOf(items[+li.dataset.i]);
+      }
+      if (li.dataset.id) li.prepend(dragHandle());
+    }
+    dragOrder(ul, {
+      group: stages.includes(stage) ? 'doc-stages' : `doc-fold:${stage}`,
+      onDrop: (ids, { moved, keyboard }) =>
+        onMove({ id: moved, stage, ids, keyboard }),
+    });
+  }
 }

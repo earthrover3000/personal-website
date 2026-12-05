@@ -40,5 +40,10 @@
     {"tz": "Europe/Dublin", "times": ["2026-07-09T02:30:00Z", "2026-07-09T03:30:00Z", "2026-07-10T02:59:00Z", "2026-07-10T10:00:00Z"],
      "want": [[null, null], [null, [0, 1]], [null, [0, 2]], [[0, 2], [2, 3]]],
      "why": "summer clock: 04:00 IST is 03:00 UTC; 03:59 IST is still the day before"}
+  ],
+  "offsets": [
+    [1, false, "+1d"], [-2, false, "−2d"], [3, true, "*+3d"],
+    [-3652, false, "−3,652d"], [12345, false, "+12,345d"],
+    [0, false, "0d"], [0, true, "*0d"]
   ]
 }

@@ -157,7 +157,10 @@ function paintSave() {
   b.hidden = !on;
   // Set, not cleared: docs.css hides #save-btn until a page shows it.
   b.style.display = on ? 'inline-block' : 'none';
-  b.disabled = !D.count;
+  // Never disabled (user decision 2026-12-04: "if nothing is staged,
+  // still let save exit with no change"): with nothing to write it leaves
+  // edit mode (`saveEdits`).
+  b.disabled = false;
   b.textContent = label(D.saveKey) + (D.count ? ' (' + D.count
     + (D.count === 1 ? ' change)' : ' changes)') : '');
 }

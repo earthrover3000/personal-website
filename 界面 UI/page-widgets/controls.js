@@ -46,8 +46,12 @@ export const CONTROLS = {
   hidePicks:  { glyph: '🟡', text: 'Hide picks' },
   // The Master Plan's Dependencies page (user decision 2026-11-28):
   // whether a project with no link at all gets a badge in its column.
-  showUnlinked: { glyph: '🔗', text: 'Show unlinked' },
-  hideUnlinked: { glyph: '🔗', text: 'Hide unlinked' },
+  // Which projects the graph draws (user decision 2026-12-04: "hide
+  // irrelevant … not independent with show unlinked, maybe a three part
+  // pill"): all of them, the linked ones, or the chosen one's tree.
+  scopeAll:    { glyph: '🔗', text: 'All' },
+  scopeLinked: { glyph: '', text: 'Linked' },
+  scopeTree:   { glyph: '', text: 'Selected tree' },
   // Sync with Todoist now, not at the next 5-minute tick (board_feed
   // `/todoist-reload`, user decision 2026-11-15).
   reloadTodoist: { glyph: '🔄', text: 'Reload Todoist' },
@@ -62,7 +66,9 @@ export const CONTROLS = {
 export function label(key, more = '') {
   const c = CONTROLS[key];
   if (!c) throw new Error(`controls.js: no control "${key}"`);
-  return c.glyph + ' ' + c.text + (more ? ' ' + more : '');
+  // A segment of a pill may go without a glyph: one on its first says
+  // what the whole pill is about.
+  return (c.glyph ? c.glyph + ' ' : '') + c.text + (more ? ' ' + more : '');
 }
 
 /** A page's one EXPAND ALL / COLLAPSE ALL button (user decision
@@ -246,7 +252,10 @@ export function keepScroll(key, scroller = null) {
 // else: one sentence, the same on every page, dressed by docs.css's
 // `.empty-hint`. The words live here, with the controls', so no page
 // writes its own.
-export const EMPTY_HINT = 'No entries.';
+// The SAME WORDS FOR A WHOLE EMPTY LIST (user decision 2026-12-04, "every
+// blank entire half page"): a page whose list is empty starts its line
+// with them, and may add how to fill it.
+export const EMPTY_HINT = 'Nothing here yet.';
 
 /** The hint an empty section holds (`EMPTY_HINT`). */
 export function emptyHint() {

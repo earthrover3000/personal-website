@@ -77,3 +77,10 @@ h3.row-group .col-head { margin-left: auto; padding-right: 0.5rem; }
 .doc-box .self-context ol { list-style: decimal; }
 .doc-box .self-context li { display: list-item; }
 .doc-box .self-context li::before { content: none; }
+
+/* A ROW'S GRIP (user decisions 2026-12-04, `wireStageDrag`): drag-order's
+   ⠇ in the margin left of the number, as a fold's chevron sits left of
+   its caption, so the numbers and names stay where they were */
+.row .doc-list li[data-id] { position: relative; }
+.row .doc-list li[data-id] > .drag-handle { position: absolute;
+  left: -1.6rem; top: 0.3em; margin: 0; }

@@ -64,12 +64,9 @@ n++;
       || p.wd !== "周二") fail("sleepDayParts", { day: "2026-11-03" }, p);
   n++;
 }
-for (const [args, want] of [
-  [[1], "+1d"], [[-2], "\u22122d"], [[3, true], "*+3d"],
-  [[-3652], "\u22123,652d"], [[12345], "+12,345d"],
-]) {
-  const got = dayOffsetText(...args);
-  if (got !== want) fail("dayOffsetText", { args, want }, got);
+for (const [days, starred, want] of cases.offsets) {
+  const got = dayOffsetText(days, starred);
+  if (got !== want) fail("dayOffsetText", { days, starred, want }, got);
   n++;
 }
 for (const [from, to, want] of [

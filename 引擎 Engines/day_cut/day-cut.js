@@ -200,9 +200,12 @@ export function calendarAhead(ms, tz) {
  *  mark). `starred` puts the
  *  atlas's leading `*` for projected in front — the board marks a day
  *  whose weather is incomplete so (`*+3d`). Shared by the Noticeboard and
- *  the Diary since 2026-10-27; zero is today, which shows the time. */
+ *  the Diary since 2026-10-27, whose heads show the time on today instead;
+ *  zero is "0d", no sign (user decision 2026-12-04, Agenda's Cleaner
+ *  visits: "don't use today, use 0d"). Python's twin is
+ *  `day_cut.day_offset_text`; both answer cases.json's `offsets`. */
 export function dayOffsetText(n, starred = false) {
-  return (starred ? "*" : "") + (n > 0 ? "+" : "\u2212")
+  return (starred ? "*" : "") + (n > 0 ? "+" : n < 0 ? "\u2212" : "")
     + Math.abs(n).toLocaleString("en-GB") + "d";
 }
 

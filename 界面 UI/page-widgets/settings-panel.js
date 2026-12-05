@@ -48,3 +48,15 @@ export function exportRow({ label, note, disabled = false, onClick }) {
 export function panelNote(text) {
   return el('p', 'pop-note', text);
 }
+
+/** A SWITCH row: a tick box beside its words, `onChange(on)` when ticked
+ *  or cleared. What it keeps, and where, is the caller's. */
+export function switchRow({ label, checked = false, onChange }) {
+  const row = el('label', 'pop-field pop-switch');
+  const on = el('input');
+  on.type = 'checkbox';
+  on.checked = !!checked;
+  on.addEventListener('change', () => onChange(on.checked));
+  row.append(on, ' ', el('span', null, label));
+  return row;
+}
