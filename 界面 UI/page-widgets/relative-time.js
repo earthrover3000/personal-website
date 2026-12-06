@@ -23,6 +23,9 @@
                                      date: {days, future, body}, body
                                      "18 days" / "3 months" — the caller
                                      words the direction
+   window.relativeTime.calendarText(iso)  CALENDAR's words for a date:
+                                     "today", "yesterday", "3 months ago",
+                                     "in 18 days" (the <time> coarse form)
    The <time> words are the FULL ago (fullAgoText), as they always were.
    THE WORDS ARE `agoText`, 引擎 Engines/time-ago/time-ago.js (user
    decision 2026-10-20: one spelling of "… ago" everywhere) — inlined
@@ -109,12 +112,16 @@
   // A fixed duration in the same unit cells (the Sessions card's
   // finished-turn length, 2026-10-22).
   const units = (seconds) => compactUnits(Math.max(0, seconds), 's');
+  // CALENDAR, worded, for a 'YYYY-MM-DD' (the Setup Companion's Boot
+  // Images "Dated", user decision 2026-12-05): the coarse <time> words.
+  const calendarText = (iso) =>
+    fmtCoarse(new Date(String(iso).slice(0, 10) + 'T00:00:00Z'));
   window.relativeTime = { text, render, units, span: spanText,
                           until: untilText, unit: unitText,
                           full: fullSpanText, ago: agoText,
                           fullUnit: fullUnitText,
                           fullUntil: fullUntilText,
                           compactUntil: compactUntilText,
-                          fullAgo: fullAgoText, calendar };
+                          fullAgo: fullAgoText, calendar, calendarText };
   render(document);
 })();

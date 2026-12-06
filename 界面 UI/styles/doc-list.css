@@ -12,6 +12,11 @@
 /* a list's folding section (2026-11-24, `foldGroup`): the caption keeps
    a row's slot, the rows sit straight under it */
 .list-fold { margin-top: 0; }
+/* a list's upper level (`fold`, first used by 菜谱 Recipe Book's Cook
+   Table, 2026-12-05): a section heading over its captions. Unnumbered —
+   its rows carry the numbers, and docs.css's plan counter would read
+   "0." outside a <section>. */
+.ht-sec > h2.section-title::before { content: none; }
 /* an empty section's line, in a list (2026-11-24) */
 .row .doc-list li.row-empty { margin: 0.15rem 0 0; list-style: none;
   color: var(--muted); font-size: 0.9rem; }

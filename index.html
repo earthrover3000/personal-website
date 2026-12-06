@@ -1424,6 +1424,10 @@ div.app-card--planned { cursor: default; }
    in a group. `.row-group--empty` is set by the script at the foot of the
    page, which re-counts after every reveal and every filter pass. */
 .row-group--empty { display: none; }
+/* A caption whose word has its own capitals keeps them: a name spelt in
+   mixed case (OmniUSB) reads wrong in capitals (user decision 2026-12-05,
+   the exception, not the rule). */
+.row-group--as-written { text-transform: none; }
 
 li.has-folder, li.has-open { position: relative; }
 /* `.row li >` outranks `.row a`, whose padding and block display would

@@ -1423,6 +1423,10 @@ div.app-card--planned { cursor: default; }
    in a group. `.row-group--empty` is set by the script at the foot of the
    page, which re-counts after every reveal and every filter pass. */
 .row-group--empty { display: none; }
+/* A caption whose word has its own capitals keeps them: a name spelt in
+   mixed case (OmniUSB) reads wrong in capitals (user decision 2026-12-05,
+   the exception, not the rule). */
+.row-group--as-written { text-transform: none; }
 
 li.has-folder, li.has-open { position: relative; }
 /* `.row li >` outranks `.row a`, whose padding and block display would
@@ -1960,7 +1964,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="../../../">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,250 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-05" class="relative-time relative-time-coarse">2026-12-05</time></p>
+<p class="head-meta"><a href="site-stats/">27,250 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-06" class="relative-time relative-time-coarse">2026-12-06</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">
@@ -2290,6 +2294,9 @@ function untilText(seconds) {
                                      date: {days, future, body}, body
                                      "18 days" / "3 months" — the caller
                                      words the direction
+   window.relativeTime.calendarText(iso)  CALENDAR's words for a date:
+                                     "today", "yesterday", "3 months ago",
+                                     "in 18 days" (the <time> coarse form)
    The <time> words are the FULL ago (fullAgoText), as they always were.
    THE WORDS ARE `agoText`, 引擎 Engines/time-ago/time-ago.js (user
    decision 2026-10-20: one spelling of "… ago" everywhere) — inlined
@@ -2376,13 +2383,17 @@ function untilText(seconds) {
   // A fixed duration in the same unit cells (the Sessions card's
   // finished-turn length, 2026-10-22).
   const units = (seconds) => compactUnits(Math.max(0, seconds), 's');
+  // CALENDAR, worded, for a 'YYYY-MM-DD' (the Setup Companion's Boot
+  // Images "Dated", user decision 2026-12-05): the coarse <time> words.
+  const calendarText = (iso) =>
+    fmtCoarse(new Date(String(iso).slice(0, 10) + 'T00:00:00Z'));
   window.relativeTime = { text, render, units, span: spanText,
                           until: untilText, unit: unitText,
                           full: fullSpanText, ago: agoText,
                           fullUnit: fullUnitText,
                           fullUntil: fullUntilText,
                           compactUntil: compactUntilText,
-                          fullAgo: fullAgoText, calendar };
+                          fullAgo: fullAgoText, calendar, calendarText };
   render(document);
 })();
 

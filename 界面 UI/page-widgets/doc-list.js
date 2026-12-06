@@ -32,6 +32,11 @@ const p = (cls, html) => (html ? `<p class="${cls}">${html}</p>` : '');
 // A fold is a plan-page section: its heading, with the chevron in the
 // margin that opens and shuts the .section-collapse under it (docs.css;
 // wired below). The <summary> stays, hidden, for find-in-page.
+// TWO LEVELS (user decision 2026-12-05, the split page type's rule —
+// page_types, its Page Types demo): `fold` is the UPPER level, shut at
+// first, holding `docGroups`' captions (`foldGroup`), each over its
+// rows; a list with one level uses the captions alone. 菜谱 Recipe
+// Book's Cook Table was the first to fold in two.
 export const CHEVRON = '<button type="button" class="section-chevron" '
   + 'aria-expanded="false" aria-label="Show" title="Show"></button>';
 
