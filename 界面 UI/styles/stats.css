@@ -127,23 +127,10 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
   border-bottom: 1px solid var(--border);
 }
 .stats-table .group-divider:hover { background: transparent; }
-/* Section label bars (Apps / Pages / Infrastructure / Libraries). The
-   label sits ON the grey band so it contrasts with the white entry rows,
-   and the bar doubles as the divider between sections. Clicking a bar
-   folds/unfolds its section (see stats-table.js); the chevron telegraphs
-   the state. */
-.stats-table .section-bar td {
-  background: var(--border);
-  color: var(--text);
-  padding: 0.3rem 0.8rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border: none;
-  cursor: pointer;
-  user-select: none;
-}
+/* Section label bars (Apps / Pages / Infrastructure / Libraries). Their
+   look — the grey band, its capitals, its ▾ / ▸ — is base.css's THE
+   SECTION BAND since 2026-12-07, shared with Sourcing's categories.
+   Clicking a bar folds/unfolds its section (see stats-table.js). */
 .stats-table .section-bar:hover td { background: var(--border); }
 /* The fold chevron belongs to the CAPTION cell only. Scoped to :first-child
    since 2026-08-23, when section bars grew Lines/Files/Size cells carrying
@@ -151,8 +138,6 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
    those numbers wore its own ▾. The pre-existing `.roadmap-bar
    td:nth-child(2)::before { content: none }` below was the same fix done
    one-off for the one bar that already had a second cell. */
-.stats-table .section-bar td:first-child::before { content: '▾ '; opacity: 0.55; }
-.stats-table .section-bar.collapsed td:first-child::before { content: '▸ '; }
 /* The sum cells read as data, not as caption: same grey-bar background and
    weight as the label, but no letter-spacing/uppercase (they are numbers)
    and tabular figures so the columns line up with the rows beneath. */

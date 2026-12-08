@@ -75,8 +75,10 @@ export function label(key, more = '') {
  *  2026-10-25), over `folds()` — the page's <details>, nested ones
  *  included: "Expand all" while any is closed, else "Collapse all", the
  *  rule the plan pages' TOC (plan-chrome.js `tocToggleAll`), page-nav.js
- *  and the stats tables each keep in a copy of their own. Hidden while the
- *  page has no folds. Each fold's own toggle event fires as it changes, so
+ *  and the stats tables each keep in a copy of their own. Always shown
+ *  (user decision 2026-12-07: "Expand all pill should be there all the
+ *  time"): while the page has no folds — Sourcing under ✏ Edit, a filter
+ *  showing nothing — it stays in its place, greyed. Each fold's own toggle event fires as it changes, so
  *  a page that remembers its folds remembers these too. Returns `sync`:
  *  call it after the page redraws its folds. */
 //
@@ -86,7 +88,10 @@ export function label(key, more = '') {
 export function wireFoldAll(button, folds, { apply = null } = {}) {
   const sync = () => {
     const all = folds();
-    button.hidden = !all.length;
+    button.hidden = false;
+    button.disabled = !all.length;
+    button.title = all.length ? '' : 'Nothing to fold here';
+    steadyWidth(button, [label('expandAll'), label('collapseAll')]);
     button.textContent = label(all.some((d) => !d.open)
       ? 'expandAll' : 'collapseAll');
   };
@@ -100,6 +105,40 @@ export function wireFoldAll(button, folds, { apply = null } = {}) {
   document.addEventListener('toggle', sync, true);
   return sync;
 }
+
+/** STEADY WIDTH (user decisions 2026-12-07: "expand all and collapse
+ *  all button should be same width", "when i switch between the three
+ *  modes, the row doesn't move", and the filter pill's parts "width not
+ *  change either"). A control whose words change — a label that flips,
+ *  a count that grows, a part that turns bold when lit — is measured
+ *  with every text it can show, plain and lit (`aria-checked`), and kept
+ *  at the widest, so nothing after it moves. Its text is put back. Call
+ *  it once the control is in the document, and again after a redraw (a
+ *  web font may land after the first). For a count, pass the widest
+ *  number it can reach — base.css sets counts in tabular figures, so
+ *  "(88)" is as wide as any two digits. */
+export function steadyWidth(el, texts) {
+  const text = el.textContent;
+  const checked = el.getAttribute('aria-checked');
+  el.style.minWidth = '';
+  el.style.boxSizing = 'border-box';
+  let w = 0;
+  for (const t of texts) {
+    el.textContent = t;
+    for (const lit of ['false', 'true']) {
+      el.setAttribute('aria-checked', lit);
+      w = Math.max(w, el.getBoundingClientRect().width);
+    }
+  }
+  if (checked == null) el.removeAttribute('aria-checked');
+  else el.setAttribute('aria-checked', checked);
+  el.textContent = text;
+  if (w) el.style.minWidth = Math.ceil(w) + 'px';
+}
+
+/** The widest count up to `n`, for `steadyWidth`: as many 8s as `n` has
+ *  digits. */
+export const widestCount = (n) => '8'.repeat(String(Math.max(n, 0)).length);
 
 /** Write the label into every `[data-control]` under `root`. */
 export function paintControls(root = document) {
@@ -194,15 +233,30 @@ export function wireChevrons() {
  *  this browser), under `key`: each `details[data-fold]` in `folds()` is
  *  set as it was left, and saved as it changes. Healing Log's
  *  `rememberFolds`, lifted onto the shelf (2026-11-08) for every page
- *  that folds. Call it after the page draws its folds. */
+ *  that folds. Call it after the page draws its folds.
+ *
+ *  A FOLD NOT SEEN BEFORE FOLLOWS THE OTHERS (user, 2026-12-07: "the
+ *  newly added entry should be collapse or expanded like the other
+ *  entries"): it takes the state most of the page's remembered folds are
+ *  in, so an entry added after a Collapse all comes back collapsed. It
+ *  keeps the page's own default on a tie or when none is remembered. */
 export function rememberFolds(key, folds) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; }
   catch (e) { saved = {}; }
-  for (const d of folds()) {
+  const has = (id) => Object.prototype.hasOwnProperty.call(saved, id);
+  const all = folds();
+  let open = 0, shut = 0;
+  for (const d of all) {
+    const id = d.dataset.fold;
+    if (id && has(id)) { if (saved[id]) open++; else shut++; }
+  }
+  const usual = open === shut ? null : open > shut;
+  for (const d of all) {
     const id = d.dataset.fold;
     if (!id) continue;
-    if (Object.prototype.hasOwnProperty.call(saved, id)) d.open = !!saved[id];
+    if (has(id)) d.open = !!saved[id];
+    else if (usual !== null) d.open = usual;
     d.addEventListener('toggle', () => {
       saved[id] = d.open;
       try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {}

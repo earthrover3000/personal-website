@@ -241,9 +241,13 @@ body {
   margin-left: max(0px,
                    calc(100% - (var(--column) - var(--halves-gap)) / 2));
 }
+/* ONE CARD WIDTH (user decision 2026-12-08): the pane keeps room for
+   its scrollbar whether or not what it shows is long enough to scroll,
+   so a short document's card is as wide as a long one's. */
 .container.split > .page-pane {
   position: sticky; top: var(--edge-y);
   max-height: calc(100vh - 2 * var(--edge-y)); overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 @media (max-width: 600px) {
   .container.split { flex-direction: column; gap: 0; }
@@ -557,6 +561,16 @@ input.field.small, select.field.small { height: auto; font-size: 0.85rem;
   border-color: var(--border); }
 .view-toggle.segmented input:focus-visible + label,
 .chips.segmented button:focus-visible { outline-offset: -2px; }
+/* A pill's parts hold their width (controls.js `steadyWidth`, user
+   decisions 2026-12-07): counts in tabular figures, so the widest count
+   is a run of 8s, and a lit part's text centred in the room kept for its
+   bold. */
+.chips.segmented button, .fold-all { font-variant-numeric: tabular-nums;
+  text-align: center; }
+/* A pill inside a line of text (a row's stage under ✏ Edit, Sourcing's
+   构思|选品|待购): on the text's baseline, where a tag would stand. */
+.chips.segmented.inline { display: inline-flex; vertical-align: baseline;
+  margin: 0 0.5rem 0 0; }
 
 /* THE VIEW SWITCH: underlined tabs (index_page `tabs_bar`, its on tab
    `.on`), each on its own bar with a gap between (user decision
@@ -909,6 +923,34 @@ details.fold > .inside > :first-child { margin-top: 0.2rem; }
    `copyButton` turns the button's words to "Copied ✓" for a moment. */
 .copied { color: var(--accent); }
 .copy-failed { color: var(--anchor-red); }
+
+/* THE SECTION BAND (user decisions 2026-12-07: Sourcing's category titles
+   "like the section titles in e.g. site stats page", "is there a SSOT
+   implementation?"): a grey band with its label in small spaced capitals
+   on it, doubling as the divider between sections. One rule for the
+   stats tables' bars (`tr.section-bar`, stats.css and stats-table.js keep
+   what is a table's own: the sums, the fold) and for any page's
+   `.section-band`. A band that folds what is under it is `.foldable`
+   (the stats bars always are): a pointer and ▾ open / ▸ shut, the page
+   setting `.collapsed`. Sourcing's categories never fold (user,
+   2026-12-07: "categories are never collapsible, only the entries
+   are"). */
+:is(.stats-table .section-bar td, .section-band) {
+  background: var(--border);
+  color: var(--text);
+  padding: 0.3rem 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: none;
+}
+:is(.stats-table .section-bar td, .section-band.foldable) {
+  cursor: pointer; user-select: none; }
+:is(.stats-table .section-bar td:first-child, .section-band.foldable)::before {
+  content: '▾ '; opacity: 0.55; }
+:is(.stats-table .section-bar.collapsed td:first-child,
+    .section-band.foldable.collapsed)::before { content: '▸ '; }
 
 /* Index-page-specific styles (root, protected, private). Layered on top of
    base.css — theme tokens, body, h1, .head-meta, .container live

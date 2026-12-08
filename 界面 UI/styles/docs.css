@@ -288,6 +288,14 @@ section li.stage-later { --stage-color: var(--tag-yellow-text); }
 .tag.planv, .tag.planstage, .tag.unset { width: 3.4rem; text-align: center; }
 .tag.planv, .filter-btn.planv { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.25); }
 .tag.unset { background: var(--border); color: var(--muted); }
+/* A hand-set progress tag, three steps (Procurement's Sourcing, user
+   decisions 2026-12-07: 构思 → 选品 → 待购): NOT YET an outline with no
+   fill, PENDING grey, READY green. No new colour (red means action);
+   the dashed line sits inside the tag, so all three are one width. */
+.tag.not-yet { background: transparent; color: var(--muted);
+  outline: 1px dashed var(--muted); outline-offset: -1px; }
+.tag.pending { background: var(--border); color: var(--muted); }
+.tag.ready { background: var(--tag-green); color: var(--tag-green-text); }
 
 /* Named stage ladder (引擎 Engines/plan-order/stages.json) — the axis every
    plan that is NOT the website's tags against. Authored here rather than

@@ -70,13 +70,23 @@
 //     } });
 //     // after each edit:  noteChange();
 //
+// EVERY EDIT HAS ITS SAVE (user decision 2026-12-07: "SSOT the save
+// button, not just the editing button. everywhere there's edit, there
+// should be a save button"). A page with no `draft` writes each field
+// as it is left (采购 Procurement's Sourcing and Addresses); it still
+// gets "💾 Save", which commits the field being typed in and leaves edit
+// mode — the same button and the same exit as a draft page's with
+// nothing staged. So no caller makes a Save of its own.
+//
 // The Save button is the page's `#save-btn` if it has one (the plan
 // pages'), else made beside ✏. `saveKey` names its words in controls.js:
 // `commit` ("Save") by default, `save` ("Save to file") for a download.
 //
 // Callers: 临终规划 Death Plan's lists (lists.js), and since the
 // same day every plan page and the site map (plan-chrome.js) — all three
-// on the draft too (lists.js, plan-renderer.js, the site map's page).
+// on the draft too (lists.js, plan-renderer.js, the site map's page) —
+// then the Master Plan's Intentions and Dependencies, the Healing Log's
+// Therapy, and Procurement's Sourcing and Addresses (no draft).
 
 import { label } from './controls.js';
 
@@ -118,7 +128,9 @@ export function editToggle(button, { onChange = () => {}, listen = true,
   button.textContent = label('edit');
   button.title = 'Edit the text where it is (Esc puts a field back)';
   if (listen) button.addEventListener('click', toggle);
-  if (draft) wireDraft(button, set, draft);
+  // No draft: every edit is already written, so Save has nothing more
+  // to write than the field being typed in (EVERY EDIT HAS ITS SAVE).
+  wireDraft(button, set, draft || { save: () => true, discard: () => {} });
   return set;
 }
 
