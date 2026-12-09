@@ -482,6 +482,31 @@ button.button, .controls-row .lock-controls > button,
   border: 1px solid var(--border); }
 .controls-row #edit-btn.active, button.button.active {
   border-color: var(--accent); color: var(--accent); }
+/* THE PRESS (user decisions 2026-12-09: the Atlas's press, for the HTML
+   shell's buttons too; then "i'm not seeing the depth effect"): held
+   down, a button sinks into the page; `.is-on` keeps it sunk (latched, a
+   button whose thing is the current one). Three cues together, because
+   these buttons are FLAT at rest: the Atlas's reads by contrast with its
+   raised face, and its inset alone (react-shell design.ts
+   `btnShadowPressed`), copied here first, was invisible on a flat one.
+   - a shade laid over the fill, as a background-image, so any fill
+     darkens (Final day's red too) and the label does not;
+   - a deeper inset along the top edge;
+   - the button one pixel down.
+   Each dark-mode value is stronger: a dark face needs more to show it. */
+button.button, .controls-row #edit-btn,
+.controls-row .lock-controls > button {
+  transition: box-shadow 0.1s ease, transform 0.1s ease; }
+button.button:active:not(:disabled), button.button.is-on,
+.controls-row #edit-btn:active,
+.controls-row .lock-controls > button:active:not(:disabled) {
+  background-image: linear-gradient(light-dark(rgb(0 0 0 / 0.08),
+                                               rgb(0 0 0 / 0.35)),
+                                    light-dark(rgb(0 0 0 / 0.08),
+                                               rgb(0 0 0 / 0.35)));
+  box-shadow: inset 0 2px 5px light-dark(rgb(0 0 0 / 0.32),
+                                         rgb(0 0 0 / 0.8));
+  transform: translateY(1px); }
 .controls-row .lock-controls { display: inline-flex; gap: 0.5rem; }
 /* THE SMALL BUTTON (user decision 2026-12-03: "SSOT all styles"): the
    same button, compact, for a row's or a card's own actions (采购

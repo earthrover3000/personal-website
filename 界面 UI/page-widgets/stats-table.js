@@ -1409,7 +1409,7 @@ whenSettled(function () {
         // Today, not the domain end: the context's synthetic current block is
         // sized off todayMs, exactly as the atlas Blocks view sizes it.
         // projLen and the day are the shared rules (2026-10-18): the
-        // people.yaml projection, resolved server-side into
+        // me.yaml projection, resolved server-side into
         // data-chart-block-proj (empty = the personal average), and TODAY
         // as the 04:00 sleep day on the block grid (since 2026-11-03) — not
         // the raw instant.

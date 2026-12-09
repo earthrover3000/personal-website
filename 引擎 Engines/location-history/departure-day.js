@@ -21,7 +21,7 @@
 // distinction is load-bearing:
 //
 //   • THE HOTEL RULE needs a lodging feed, and fires only when leaving a BASE
-//     (people.yaml `base: true`). A hotel in a city you are already travelling
+//     (me.yaml `base: true`). A hotel in a city you are already travelling
 //     in is one more night of a trip already under way, not leaving home.
 //   • THE 4AM RULE needs no feed at all, and applies EVERYWHERE (user
 //     decision 2026-08-25). A departure before 04:00 local means you were up
@@ -89,7 +89,7 @@ export function shiftIsoDate(iso, days) {
 
 /** Whether `code` names a base city's airport. Accepts a Set or an array, and
  *  compares uppercased — the calendar writes IATA codes uppercase but a hand
- *  edit to people.yaml or cities.yaml need not. */
+ *  edit to me.yaml or cities.yaml need not. */
 export function isBaseCode(code, baseCodes) {
   if (!code || !baseCodes) return false;
   const wanted = String(code).toUpperCase();

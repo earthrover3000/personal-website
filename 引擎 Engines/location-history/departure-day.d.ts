@@ -14,7 +14,7 @@ export interface DepartureFlight {
 }
 
 export interface DepartureDayOptions {
-  /** Location codes belonging to base cities (people.yaml `base: true`).
+  /** Location codes belonging to base cities (me.yaml `base: true`).
    *  lifespan-atlas builds this with `baseCodes()` in vite/placesLived.ts. */
   baseCodes?: Iterable<string>;
   /** LOCAL `YYYY-MM-DD` check-out dates of known lodging stays. Must already
