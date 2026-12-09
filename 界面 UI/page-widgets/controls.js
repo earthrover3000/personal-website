@@ -52,6 +52,10 @@ export const CONTROLS = {
   scopeAll:    { glyph: '🔗', text: 'All' },
   scopeLinked: { glyph: '', text: 'Linked' },
   scopeTree:   { glyph: '', text: 'Selected tree' },
+  // How it lays them out (user decision 2026-12-08): a column per place,
+  // or every unit down one column with its name beside it.
+  layoutColumns: { glyph: '📐', text: 'Columns' },
+  layoutOne:     { glyph: '', text: 'One column' },
   // Sync with Todoist now, not at the next 5-minute tick (board_feed
   // `/todoist-reload`, user decision 2026-11-15).
   reloadTodoist: { glyph: '🔄', text: 'Reload Todoist' },
