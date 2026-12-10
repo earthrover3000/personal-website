@@ -46,6 +46,10 @@
 // - Calling `dragOrder` again on the same container only replaces its
 //   options, so a page may call it on every draw.
 //
+// - A whole item can be its own grip (`handle` set to the item's
+//   selector): Procurement's Delivery cards (2026-12-09), dragged between
+//   the stage cells of their row, under ✏ Edit only.
+//
 // THE LOOK IS docs.css's, never this file's ("SSOT the style", same day):
 // its "Editing: drag handles" block styles the grip (`.drag-handle`), the
 // copy under the pointer (`.drag-ghost`) and the gap (`.drop-gap`). The
@@ -116,16 +120,23 @@ function gripOf(container, target) {
 // the Death Plan's sub-references): of two the pointer is inside,
 // the inner one — the outer one holds it, so it would always win, and a row
 // dropped into a sub-list would land back in the list around it.
+// SIDE BY SIDE (2026-12-09, Procurement's Delivery board: a card dragged
+// along its row of stage cells): of two equally near, the one the
+// pointer is across from wins over the one it is only within 40px of.
 function containerAt(targets, x, y) {
   let best = null;
   let dist = Infinity;
+  let across = Infinity;
   for (const c of targets) {
     const r = c.getBoundingClientRect();
     const level = x >= r.left - 40 && x <= r.right + 40;
     if (!level) continue;
     const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
-    if (d < dist || (d === 0 && dist === 0 && best && best.contains(c))) {
+    const dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    if (d < dist || (d === dist && dx < across)
+        || (d === 0 && dist === 0 && best && best.contains(c))) {
       dist = d;
+      across = dx;
       best = c;
     }
   }
