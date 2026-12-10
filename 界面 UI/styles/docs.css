@@ -217,7 +217,11 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
 .zh, .en, .field-detail { color: var(--muted); font-size: 0.85em;
   line-height: 1.3; }
 .li-title { display: block; font-weight: 600; }
-.li-title > .zh, .li-title > .en { font-weight: 400; }
+/* A TITLE'S TWIN IS TITLE, NOT NOTE (user decision 2026-12-10, the
+   Death Plan's bilingual titles): the text's colour, not muted, so the
+   pair reads as one title and grey stays the long text's; body weight,
+   as bold Chinese reads heavy. */
+.li-title > .zh, .li-title > .en { font-weight: 400; color: var(--text); }
 .field-detail { white-space: pre-wrap; margin: 1px 0 0; }
 .li-detail { white-space: pre-wrap; color: var(--muted);
   font-size: 0.88rem; margin: 0.15rem 0 0.3rem; }
@@ -575,6 +579,12 @@ a.plan-legend-label:hover { color: var(--text); text-decoration: underline; }
   border-color: var(--sealed-b-mark); }
 div.sealed-value { width: fit-content; max-width: 100%;
   box-sizing: border-box; }
+/* So is a twin line (`.zh` / `.en`, a block span: the Death Plan's
+   Chinese titles, user 2026-12-10: "end quote should be just after end
+   of text"), and locked it stays a line of its own, holding the short
+   bar of a title rather than a note's long one. */
+span.sealed-value.zh, span.sealed-value.en { width: fit-content;
+  max-width: 100%; box-sizing: border-box; }
 /* LOCKED, A VALUE IS A BAR 「FIELD」 (user decision 2026-10-25: the
    structure shows, the content is swapped for a placeholder): a soft grey
    block of ONE width whatever the text, so it hints at nothing — a longer
@@ -610,6 +620,8 @@ span.sealed-value:has(> .sealed-bar) { display: inline-flex;
   padding: 0.14em 0.32em; vertical-align: middle; }
 div.sealed-value:has(> .sealed-bar) { display: flex;
   padding: 0.14em 0.32em; }
+span.sealed-value.zh:has(> .sealed-bar),
+span.sealed-value.en:has(> .sealed-bar) { display: flex; }
 .sealed-value:has(> .sealed-bar)::before { left: 0; top: 0; }
 .sealed-value:has(> .sealed-bar)::after { right: 0; bottom: 0; }
 /* The floating panel (edit-mode.js `openPopover`): settings-panel.css,

@@ -183,14 +183,23 @@
   // seconds, not an error. A page without it reads as before.
   const get = window.waitFetch || fetch;
 
+  // The files a change to which redraws the page (PlanChrome.watchFiles).
+  const watchedUrls = () => [
+    `plans/${APP_PLAN_ID}-structure.yaml`,
+    `${DATA_BASE}${APP_PLAN_ID}-entries.yaml`,
+    `${DATA_BASE}${APP_PLAN_ID}-dev.yaml`,
+  ].concat(Links ? [`${DATA_BASE}${APP_PLAN_ID}-links.yaml`] : []);
+
   async function fetchYamlFiles() {
+    // no-cache: revalidate, so a redraw never draws a cached copy.
+    const opt = { cache: 'no-cache' };
     const [structRes, entriesRes, devRes, builtRes, pvRes, linksRes] = await Promise.all([
-      get(`plans/${APP_PLAN_ID}-structure.yaml`),
-      get(`${DATA_BASE}${APP_PLAN_ID}-entries.yaml`),
-      get(`${DATA_BASE}${APP_PLAN_ID}-dev.yaml`),
-      get('plans/built-pages.json').catch(() => null),
-      get('plans/plan-versions.json').catch(() => null),
-      Links ? get(`${DATA_BASE}${APP_PLAN_ID}-links.yaml`)
+      get(`plans/${APP_PLAN_ID}-structure.yaml`, opt),
+      get(`${DATA_BASE}${APP_PLAN_ID}-entries.yaml`, opt),
+      get(`${DATA_BASE}${APP_PLAN_ID}-dev.yaml`, opt),
+      get('plans/built-pages.json', opt).catch(() => null),
+      get('plans/plan-versions.json', opt).catch(() => null),
+      Links ? get(`${DATA_BASE}${APP_PLAN_ID}-links.yaml`, opt)
         .catch(() => null) : null,
     ]);
     if (!structRes.ok) {
@@ -822,4 +831,6 @@
 
   // ---- Init ----
   loadData();
+  // Redrawn in place when a plan file changes (plan-chrome).
+  PC.watchFiles(watchedUrls, loadData);
 })();

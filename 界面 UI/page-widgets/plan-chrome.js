@@ -1536,8 +1536,46 @@
   }
 
 
+  // ---- Refresh in place ----
+  // A plan page redraws itself when one of its files changed while it sat in
+  // another tab (user decision 2026-12-10: "should refresh in place"). Checked
+  // when the tab comes back to the front, not polled: that is the moment you
+  // look, and a hidden tab costs nothing. `urls` is a function (sync or
+  // async) giving the files to compare; `reload` the page's own load-and-draw
+  // (async). Never while editing: a redraw would throw the draft away. The
+  // scroll position survives the redraw.
+  function watchFiles(urls, reload) {
+    let last = null, busy = false;
+    const snapshot = async () => {
+      const list = await urls();
+      const texts = await Promise.all(list.map(u =>
+        fetch(u, { cache: 'no-store' })
+          .then(r => (r.ok ? r.text() : ''), () => null)));
+      // A failed read (server restarting) is not a change: skip this round.
+      return texts.includes(null) ? null : texts.join('\u0000');
+    };
+    const check = async () => {
+      if (busy || document.hidden || isEditing()) return;
+      busy = true;
+      try {
+        const now = await snapshot();
+        if (now === null) return;
+        if (last !== null && now !== last && !isEditing()) {
+          const x = window.scrollX, y = window.scrollY;
+          await reload();
+          window.scrollTo(x, y);
+        }
+        last = now;
+      } finally { busy = false; }
+    };
+    check();
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+  }
+
   // ---- Public surface ----
   window.PlanChrome = {
+    watchFiles,
     configure, setLegend, legend, setVersionOrder, versionOrder, versionColor,
     activeFilter, beginExtract, extractWarnings, carryForwardUnrendered,
     selectedRow, clearSelection, sectionCollapse, addHeadingFolds,
