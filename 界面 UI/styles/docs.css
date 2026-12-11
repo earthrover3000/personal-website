@@ -220,8 +220,10 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
 /* A TITLE'S TWIN IS TITLE, NOT NOTE (user decision 2026-12-10, the
    Death Plan's bilingual titles): the text's colour, not muted, so the
    pair reads as one title and grey stays the long text's; body weight,
-   as bold Chinese reads heavy. */
-.li-title > .zh, .li-title > .en { font-weight: 400; color: var(--text); }
+   as bold Chinese reads heavy. A long text's twin in the same column
+   (a Pipeline stage's description) stays grey. */
+.li-title > .zh:not(.field-detail), .li-title > .en:not(.field-detail) {
+  font-weight: 400; color: var(--text); }
 .field-detail { white-space: pre-wrap; margin: 1px 0 0; }
 .li-detail { white-space: pre-wrap; color: var(--muted);
   font-size: 0.88rem; margin: 0.15rem 0 0.3rem; }

@@ -392,6 +392,101 @@ export function closePopover() {
   p.close();
 }
 
+// A ROW'S FLOATING ✕ AND ⋯ (Death Plan's, lifted here on 2026-12-10 so
+// every edited list wears the same: user, "SSOT with existing designs").
+// Under ✏ Edit a row stays the row it reads as; these two float at its
+// top-right (docs.css `.li-controls`), taking no room. ✕ asks in their
+// place (`confirmInline`); ⋯, when the row has more to edit than it
+// shows, opens `more()` in the floating panel, one at a time.
+// After a redraw, `replaceRowPanel()` puts an open panel back under its
+// row's new ⋯ (closing it if the row is gone) and, for a row made with
+// `refresh`, rebuilds its content from what was saved.
+// Callers: Death Plan's lists, Procurement's Sourcing.
+let rowPanelFor = null;
+
+const rowMoreButton = (id) => [...document.querySelectorAll('.row-more')]
+  .find((b) => b.dataset.panelFor === id);
+
+/** A row's ✕ (and ⋯ when `more` builds a panel), as one `.li-controls`. */
+export function rowControls(id, {
+  more = null, question = 'Delete this?', onDelete = () => {},
+  onKeep = () => {}, refresh = false, moreTitle = 'More fields',
+} = {}) {
+  const ctrl = document.createElement('span');
+  ctrl.className = 'li-controls row-controls';
+  const btn = (glyph, title, act) => {
+    const b = document.createElement('button');
+    b.className = 'li-btn';
+    b.type = 'button';
+    b.textContent = glyph;
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();          // the button's click, nothing else's
+      ev.stopPropagation();
+      act(b);
+    });
+    return b;
+  };
+  if (more) {
+    const m = btn('⋯', moreTitle, (b) => toggleRowPanel(id, b, more));
+    m.classList.add('row-more');
+    m.dataset.panelFor = id;
+    m.rowPanel = { build: more, refresh };
+    ctrl.appendChild(m);
+  }
+  const del = btn('✕', 'Delete', () => confirmInline(ctrl, question,
+    { onYes: onDelete, onNo: onKeep }));
+  del.classList.add('del');
+  ctrl.appendChild(del);
+  return ctrl;
+}
+
+function toggleRowPanel(id, anchor, build) {
+  if (rowPanelFor === id) {
+    closePopover();
+    return;
+  }
+  rowPanelFor = id;
+  openPopover(anchor, build(), {
+    onClose: () => { if (rowPanelFor === id) rowPanelFor = null; },
+  });
+}
+
+/** Open row `id`'s ⋯ panel, if it has one (a new entry's fields). */
+export function openRowPanel(id) {
+  const b = rowMoreButton(id);
+  if (b) b.click();
+}
+
+/** After a redraw: the open row panel back under its row's new ⋯. */
+export function replaceRowPanel() {
+  if (!rowPanelFor || !openPanel) return;   // another panel's, or none
+  const b = rowMoreButton(rowPanelFor);
+  if (!b) {
+    closePopover();
+    return;
+  }
+  if (b.rowPanel.refresh) openPanel.el.replaceChildren(b.rowPanel.build());
+  openPanel.place(b);
+}
+
+/** A panel's body: one labelled control per `[label, control]`. */
+export function popFields(rows) {
+  const box = document.createElement('div');
+  box.className = 'pop-fields';
+  for (const [text, control] of rows) {
+    const r = document.createElement('div');
+    r.className = 'pop-field';
+    const l = document.createElement('span');
+    l.className = 'pop-label';
+    l.textContent = text;
+    r.append(l, control);
+    box.appendChild(r);
+  }
+  return box;
+}
+
 /** Ask `question` in place of `host`'s contents: "question Delete · Keep".
  *  Restores nothing itself — `onNo` usually redraws. */
 export function confirmInline(host, question, {
