@@ -536,6 +536,11 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
   min-height: var(--control-h); margin: 0.3rem 0 0.9rem; }
 .controls-row [hidden] { display: none !important; }
+/* Edit mode's status slot after 💾 Save (edit-mode.js `.edit-ask`) is out
+   of the row while it has nothing to say: empty, it was a flex item all
+   the same, a stray gap — the row's first, on a locked page whose ✏️ Edit
+   is hidden (the Death Plan's lists, 2026-12-13). */
+.controls-row .edit-ask:empty { display: none; }
 /* THE BUTTON (user decision 2026-11-27: "＋ Needs should be a ssot
    prettier button"): `button.button` wears this look wherever it stands,
    in the row or inside a page (Dependencies' ＋ Needs, the Death Plan's
@@ -1839,12 +1844,12 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
       // h2 toggles: pointer + a right-aligned ▸/▾ marker, mirroring the
       // .toc summary markers in base.css.
       'h2.pn-toggle { cursor:pointer; }' +
-      'h2.pn-toggle::after { content:"\\25B8"; float:right; color:var(--muted); font-size:0.8em; }' +
-      'h2.pn-toggle[aria-expanded="true"]::after { content:"\\25BE"; }' +
+      'h2.pn-toggle:not(.section-title)::after { content:"\\25B8"; float:right; color:var(--muted); font-size:0.8em; }' +
+      'h2.pn-toggle:not(.section-title)[aria-expanded="true"]::after { content:"\\25BE"; }';
       // A plan-style section heading (docs.css h2.section-title) folds
       // with the plans' own marker instead: the chevron in the left
-      // margin (user decision 2026-12-04), drawn by docs.css.
-      'h2.pn-toggle.section-title::after { content:none; }';
+      // margin (user decision 2026-12-04), drawn by docs.css. Its ::after
+      // is left alone: docs.css draws its grey "(n)" there.
     document.head.appendChild(style);
   }
 
@@ -1922,6 +1927,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
     // instead, mirroring base.css's on-page prefixes.
     list.innerHTML = '';
     var idx = 0, appendixIdx = 0;
+    var links = [];
     h2s.forEach(function (h) {
       var orig = h.textContent.trim();
       if (!h.id) h.id = slugify(orig);
@@ -1934,12 +1940,43 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
       a.textContent = label + '. ' + orig;
       li.appendChild(a);
       list.appendChild(li);
+      links.push(a);
     });
+    // A heading's count, the grey "(n)" docs.css draws from data-count,
+    // shows on its Contents line too, as on the plan pages' Contents, and
+    // their sum on "Contents" (plan-sections.js's box does the same). A
+    // count set after load — a page whose script draws its entries later,
+    // Legacy's chapters — follows on its own.
+    var contentsHead = toc.querySelector('.toc-header > h2');
+    var recount = function () {
+      var total = 0;
+      h2s.forEach(function (h, i) {
+        if (h.dataset.count != null) links[i].dataset.count = h.dataset.count;
+        else delete links[i].dataset.count;
+        total += +h.dataset.count || 0;
+      });
+      if (!contentsHead) return;
+      if (total) contentsHead.dataset.count = String(total);
+      else delete contentsHead.dataset.count;
+    };
+    recount();
+    if (window.MutationObserver) {
+      var watch = new MutationObserver(recount);
+      h2s.forEach(function (h) {
+        watch.observe(h, { attributes: true,
+                           attributeFilter: ['data-count'] });
+      });
+    }
 
-    // Place injected nodes: head-meta → search → toc → first h2.
+    // Place injected nodes: head-meta → search → toc → first h2 — after
+    // the controls row when one stands under the status line (the agreed
+    // top, user decisions 2026-12-13: status line, controls, then Search
+    // and Contents).
     if (injectedSearch || injectedToc) {
       var anchor = container.querySelector(':scope > p.head-meta')
         || container.querySelector(':scope > h1');
+      var next = anchor && anchor.nextElementSibling;
+      if (next && next.matches('.controls-row')) anchor = next;
       if (anchor) {
         if (injectedSearch) anchor.insertAdjacentElement('afterend', search);
         var searchEnd = injectedSearch ? search : anchor;
@@ -2071,7 +2108,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="home/">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Protected Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,383 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-13T11:55:15Z" title="2026-12-13 11:55 UTC" class="relative-time">2026-12-13</time></p>
+<p class="head-meta"><a href="site-stats/">27,383 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-13T20:32:02Z" title="2026-12-13 20:32 UTC" class="relative-time">2026-12-13</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

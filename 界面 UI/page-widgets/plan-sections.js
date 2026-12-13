@@ -49,6 +49,13 @@
 //
 //     foldSections(root, { remember: 'my-page-folds' });
 //     mountContents(root);
+//
+//   A page whose sections are drawn its own way — the Death Plan's folds,
+//   whose headings carry a number, a uuid and a sealed title — names
+//   them: `heads` (its section headings, each followed in its section by
+//   its fold), `folds` (what Expand all opens: every fold, sub-folds
+//   included, where its own button opened them all) and `label` (a
+//   heading's Contents line, text or nodes).
 
 import { CHEVRON, CONTROLS, EMPTY_HINT, chevron, emptyHint, foldBox,
          rememberFolds, syncChevrons, wireChevrons } from './controls.js';
@@ -115,9 +122,13 @@ export function foldSections(root, { open = true, remember = null } = {}) {
 
 // What a heading is called in the Contents: its letter or number as docs.
 // css prints it (nothing, where a page has turned the numbering off), then
-// its words. Read off the drawn heading, so the two cannot disagree.
+// its words. Read off the drawn heading, so the two cannot disagree: as it
+// shows (innerText), so a heading set on two lines — English over Chinese,
+// the Checklist's — reads "English · 中文", and what CSS draws (a count)
+// stays out.
 function headLabel(h2, i) {
-  const words = h2.textContent.replace(/\s+/g, ' ').trim();
+  const words = (h2.innerText || h2.textContent).split(/\s*\n\s*/)
+    .filter(Boolean).join(' · ').replace(/\s+/g, ' ').trim();
   const before = getComputedStyle(h2, '::before').content;
   if (!before || before === 'none' || before === 'normal') return words;
   const sl = getComputedStyle(h2.parentElement).getPropertyValue('--sl')
@@ -131,15 +142,26 @@ function anchorOf(h2, i) {
   return sec.id;
 }
 
-// The fold a heading opens: the box right after it.
+// The section headings under `root`: the page's own (`heads`, a selector
+// or a function), else every `section > h2.section-title`.
+function headsOf(root, heads) {
+  if (typeof heads === 'function') return heads();
+  return [...root.querySelectorAll(heads || HEADS)];
+}
+
+// The fold a heading opens: the first box after it in its section — not
+// always the very next element, since a page may keep a row under its
+// heading outside the fold (the Checklist's "How to use it").
 const foldOf = (h2) => {
-  const d = h2.nextElementSibling;
-  return d && d.matches(FOLD) ? d : null;
+  for (let el = h2.nextElementSibling; el; el = el.nextElementSibling) {
+    if (el.matches(FOLD)) return el;
+  }
+  return null;
 };
 
 const boxes = new WeakMap();     // root -> {box, search, list, toggle}
 
-function makeBox(root, before) {
+function makeBox(root, before, opts) {
   const box = document.createElement('div');
   box.className = 'plan-contents';
   const search = document.createElement('input');
@@ -165,7 +187,8 @@ function makeBox(root, before) {
   box.append(search, nav);
   (before || root).before(box);
 
-  const folds = () => [...root.querySelectorAll(`${HEADS} + ${FOLD}`)];
+  const folds = () => (opts.folds ? opts.folds()
+    : headsOf(root, opts.heads).map(foldOf).filter(Boolean));
   // The words without their emoji, as the plan pages' Contents says them
   // (a link-like word in the box's corner, not a button in the row).
   const sync = () => {
@@ -192,7 +215,7 @@ function makeBox(root, before) {
   // section it names before the page goes there.
   const openFor = (id) => {
     const sec = id && document.getElementById(id);
-    const h2 = sec && sec.querySelector(':scope > h2.section-title');
+    const h2 = sec && sec.querySelector(':scope > h2');
     const d = h2 && foldOf(h2);
     if (d && !d.open) d.open = true;
   };
@@ -202,7 +225,7 @@ function makeBox(root, before) {
   });
   window.addEventListener('hashchange', () => openFor(
     decodeURIComponent(location.hash.slice(1))));
-  const state = { box, search, list, h, sync, narrow, openFor,
+  const state = { box, search, list, h, sync, narrow, openFor, opts,
                   first: true };
   boxes.set(root, state);
   return state;
@@ -213,24 +236,32 @@ function makeBox(root, before) {
  *  redrawn in place after that — so a page that redraws calls it after
  *  every draw. Shown only with two or more sections. Counts come from
  *  each heading's `data-count`, and their sum goes on "Contents" when
- *  the page counts at all. It wires the chevrons too (controls.js). */
-export function mountContents(root, { before = null } = {}) {
+ *  the page counts at all. It wires the chevrons too (controls.js).
+ *  `heads`, `folds` and `label`: a page's own sections (see the top). */
+export function mountContents(root, { before = null, heads = null,
+                                      folds = null, label = null } = {}) {
   wireChevrons();
   syncChevrons(root);
-  const st = boxes.get(root) || makeBox(root, before);
-  const heads = [...root.querySelectorAll(HEADS)];
-  st.box.hidden = heads.length < 2;
-  st.list.replaceChildren(...heads.map((h2, i) => {
+  const st = boxes.get(root)
+    || makeBox(root, before, { heads, folds, label });
+  const hs = headsOf(root, st.opts.heads);
+  st.box.hidden = hs.length < 2;
+  st.list.replaceChildren(...hs.map((h2, i) => {
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = '#' + encodeURIComponent(anchorOf(h2, i));
-    a.textContent = headLabel(h2, i);
+    a.append((st.opts.label || headLabel)(h2, i));
     if (h2.dataset.count != null) a.dataset.count = h2.dataset.count;
     li.append(a);
     return li;
   }));
-  const total = heads.reduce((n, h2) => n + (+h2.dataset.count || 0), 0);
-  if (total) st.h.dataset.count = String(total);
+  // The total: the counts' sum, or — where every count is a done count
+  // ("10/23", the agreed style's point 5) — the dones over the items.
+  const counts = hs.map((h2) => h2.dataset.count).filter((c) => c);
+  const done = counts.length && counts.every((c) => /^\d+\/\d+$/.test(c));
+  const sum = (k) => counts.reduce((n, c) => n + (+c.split('/')[k] || 0), 0);
+  const total = done ? `${sum(0)}/${sum(1)}` : sum(0);
+  if (done || total) st.h.dataset.count = String(total);
   else delete st.h.dataset.count;
   st.narrow();
   st.sync();

@@ -86,6 +86,12 @@ h2.section-title[data-count]::after,
   content: " (" attr(data-count) ")";
   letter-spacing: normal; font-weight: normal;
 }
+/* ONE EXPAND ALL (user decisions 2026-12-13: it goes inside the Contents
+   box): where a page shows the plan pages' Contents box (plan-sections.js),
+   its Expand all is the box's, and the controls row's own button gives way.
+   Without a box it stays in the row, there all the time (user decision
+   2026-12-07, controls.js `wireFoldAll`). */
+body:has(.plan-contents:not([hidden])) #fold-all { display: none; }
 /* Per-stage totals on the filter chips — the whole page, not the filtered
    view (see updateCounts). The chip's own colour carries; the number drops
    the bold so the token stays the thing you read first. */
@@ -236,6 +242,30 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
    full-width line of its own below the entry line. */
 section li > .li-detail { order: 5; flex-basis: 100%; }
 li.hidden { display: none; }
+
+/* COLUMN ROWS (user decisions 2026-12-03, Procurement's Sourcing: "i
+   still like the table/column layout", "collapse to one row per entry",
+   quantity "its own column"; one rule set since 2026-12-13, when
+   Sourcing and Addresses became Live lists): a row's parts side by
+   side, `.cols` inside its `.li-text`, in columns the page sizes
+   (`--cols`) so they line up down the page and only the first
+   stretches. A column of figures (`.numeric`) sits right, in tabular
+   figures. The captions are a row of their own on the same grid,
+   `li.cols-head`: no number, small and grey. On a phone the first
+   column takes the whole line and the others share the line under it
+   (`--cols-phone`), and the captions go. */
+.cols { display: grid; gap: 0.2rem 1rem; align-items: baseline;
+  grid-template-columns: var(--cols, minmax(0, 1fr) auto); }
+.cols > .numeric { text-align: right; font-variant-numeric: tabular-nums; }
+li.cols-head::before { content: none; }
+li.cols-head .cols { color: var(--muted); font-size: 0.8rem; }
+@media (max-width: 40rem) {
+  .cols { grid-template-columns: var(--cols-phone, minmax(0, 1fr) auto); }
+  .cols > :first-child { grid-column: 1 / -1; }
+  /* An entry row's grid (`section li[data-entry]`) outranks a bare
+     class, so the captions' row names its attribute too. */
+  li.cols-head, section li.cols-head[data-entry] { display: none; }
+}
 
 /* Hover highlight on an entry row. Painted with a SPREAD SHADOW in the same
    colour as the fill rather than with padding, so the band gets its breathing

@@ -532,6 +532,11 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
   display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
   min-height: var(--control-h); margin: 0.3rem 0 0.9rem; }
 .controls-row [hidden] { display: none !important; }
+/* Edit mode's status slot after 💾 Save (edit-mode.js `.edit-ask`) is out
+   of the row while it has nothing to say: empty, it was a flex item all
+   the same, a stray gap — the row's first, on a locked page whose ✏️ Edit
+   is hidden (the Death Plan's lists, 2026-12-13). */
+.controls-row .edit-ask:empty { display: none; }
 /* THE BUTTON (user decision 2026-11-27: "＋ Needs should be a ssot
    prettier button"): `button.button` wears this look wherever it stands,
    in the row or inside a page (Dependencies' ＋ Needs, the Death Plan's

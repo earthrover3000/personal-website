@@ -175,10 +175,21 @@ function paintChevron(btn, open) {
   btn.setAttribute('aria-label', btn.title);
 }
 
-/** The fold a chevron opens: the box right after its heading. */
+const isHeading = (el) => /^H[1-6]$/.test(el.tagName);
+
+/** The fold a chevron opens: the first box after its heading, before the
+ *  next heading — usually the very next element, but a page may keep a
+ *  row under a heading outside its fold (the Checklist's "How to use it",
+ *  2026-12-08), which until 2026-12-13 left that chevron opening
+ *  nothing. */
 export function chevronFold(btn) {
-  const d = btn.parentElement && btn.parentElement.nextElementSibling;
-  return d && d.matches(FOLD_BOX) ? d : null;
+  const head = btn.parentElement;
+  for (let el = head && head.nextElementSibling; el;
+    el = el.nextElementSibling) {
+    if (el.matches(FOLD_BOX)) return el;
+    if (isHeading(el)) return null;
+  }
+  return null;
 }
 
 /** A heading's chevron, as an element. */
@@ -199,9 +210,16 @@ export function foldBox(open, ...body) {
   return d;
 }
 
+// The chevron of the heading a fold belongs to: the nearest heading
+// before it, past any row kept outside the fold (chevronFold, above).
 const chevronOf = (d) => {
-  const head = d.previousElementSibling;
-  return head && head.querySelector(':scope > .section-chevron');
+  for (let el = d.previousElementSibling; el; el = el.previousElementSibling) {
+    if (el.matches(FOLD_BOX)) return null;
+    const btn = el.querySelector(':scope > .section-chevron');
+    if (btn) return btn;
+    if (isHeading(el)) return null;
+  }
+  return null;
 };
 
 /** Each chevron under `root` says whether its fold is open. */
