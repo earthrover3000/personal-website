@@ -216,6 +216,11 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
      "the same font as 列出并记录…"). */
 .zh, .en, .field-detail { color: var(--muted); font-size: 0.85em;
   line-height: 1.3; }
+/* EVERY TITLE IS THIS ONE (user decision 2026-12-13: "i want all titles
+   to have the same style"): a card's name on any page wears `.li-title`
+   rather than a weight or size of its own — a heading-sized card title
+   (Gatherings, Visits, Intentions) and a page's own name class
+   (Household Inventory, Procurement, People Ledger…) took it that day. */
 .li-title { display: block; font-weight: 600; }
 /* A TITLE'S TWIN IS TITLE, NOT NOTE (user decision 2026-12-10, the
    Death Plan's bilingual titles): the text's colour, not muted, so the
@@ -579,6 +584,10 @@ a.plan-legend-label:hover { color: var(--text); text-decoration: underline; }
 .sealed-value.sealed-b:not(:empty)::before,
 .sealed-value.sealed-b:not(:empty)::after {
   border-color: var(--sealed-b-mark); }
+/* Lent to an assistant for now (`.sealed-lent`): amber, at full strength. */
+.sealed-value.sealed-lent:not(:empty)::before,
+.sealed-value.sealed-lent:not(:empty)::after {
+  border-color: var(--sealed-lent-mark); opacity: 1; }
 div.sealed-value { width: fit-content; max-width: 100%;
   box-sizing: border-box; }
 /* So is a twin line (`.zh` / `.en`, a block span: the Death Plan's
@@ -622,8 +631,13 @@ span.sealed-value:has(> .sealed-bar) { display: inline-flex;
   padding: 0.14em 0.32em; vertical-align: middle; }
 div.sealed-value:has(> .sealed-bar) { display: flex;
   padding: 0.14em 0.32em; }
+/* So does a description line drawn as a block span (Death Plan's
+   Pipeline stage and Schedule phase descriptions, `.phase-desc`): as a
+   plain block its bar sat on a whole text line and its 」 hung 5px
+   below the Chinese line's (user 2026-12-11). */
 span.sealed-value.zh:has(> .sealed-bar),
-span.sealed-value.en:has(> .sealed-bar) { display: flex; }
+span.sealed-value.en:has(> .sealed-bar),
+span.sealed-value.field-detail:has(> .sealed-bar) { display: flex; }
 .sealed-value:has(> .sealed-bar)::before { left: 0; top: 0; }
 .sealed-value:has(> .sealed-bar)::after { right: 0; bottom: 0; }
 /* The floating panel (edit-mode.js `openPopover`): settings-panel.css,
@@ -669,16 +683,48 @@ span.sealed-value.en:has(> .sealed-bar) { display: flex; }
    An empty one shows its name, greyed. A many-line field is a block that
    grows with its text — no margin or height of its own, so arming the
    text it stands for moves nothing. */
-.inline-edit { outline: 1px dashed color-mix(in srgb, var(--muted) 55%,
-  transparent); outline-offset: 2px; border-radius: 2px; cursor: text; }
+.inline-edit, .inline-edit-pair { outline: 1px dashed color-mix(in srgb,
+  var(--muted) 55%, transparent); outline-offset: 2px; border-radius: 2px;
+  cursor: text; }
 /* Inline as the text it stands for, so arming it moves nothing (an
    inline-block sat 2px higher in a stage heading); only an EMPTY field
    becomes a block with room to click its placeholder. */
 span.inline-edit:empty { display: inline-block; min-width: 3ch; }
-.inline-edit:focus { outline: 1px solid var(--accent); }
+.inline-edit:focus, .inline-edit-pair:focus-within {
+  outline: 1px solid var(--accent); }
 .inline-edit:empty::before { content: attr(data-placeholder);
   color: var(--muted); opacity: 0.7; }
 .inline-edit-multi { display: block; white-space: pre-wrap; }
+/* ONE BOX FOR A PAIR (user decisions 2026-12-13: "one box like the plan
+   pages'", "make sure all pages are SSOT"): edit-mode.js `editablePair`.
+   The box wears the outline above, and its English and Chinese lines
+   none. A pair one line under the other is a block, and an empty line of
+   it a line of its own; while its twin has text, that empty line shows
+   only when the box is being typed in — otherwise it is a line of no
+   height, still in the page for a Tab or `keepEditFocus` to land in, so
+   arming a page moves nothing (2026-10-24). The margin's !important
+   outweighs a plan row's zh breaks, which set a line's margin inline. A
+   pair on one line ("中文 · English") keeps its empty half shown. */
+.inline-edit-pair:not(.inline-edit-pair-inline) { display: block; }
+/* An inline pair is a block of its line, so its outline is one rectangle
+   (an inline span's outline notches round an empty half's min-width). */
+.inline-edit-pair-inline { display: inline-block; }
+.inline-edit-pair .inline-edit-line,
+.inline-edit-pair .inline-edit-line:focus { outline: none; }
+.inline-edit-pair:not(.inline-edit-pair-inline) .inline-edit-line:empty {
+  display: block; }
+.inline-edit-pair:not(.inline-edit-pair-inline):not(:focus-within):has(
+  .inline-edit-line:not(:empty)) .inline-edit-line:empty {
+  height: 0; min-height: 0; padding: 0; margin: 0 !important;
+  overflow: hidden; }
+/* A pair typed into a form — an add row's two names, ⋯'s panel — is the
+   same one box: its two fields lose their own border and fill, the box's
+   outline standing for both. */
+.inline-edit-pair :is(input, textarea).inline-edit-line {
+  border-color: transparent; background: transparent; box-shadow: none; }
+.inline-edit-pair:not(.inline-edit-pair-inline)
+  :is(input, textarea).inline-edit-line { width: 100%;
+  box-sizing: border-box; }
 #save-btn {
   padding: 0.5rem 1rem;
   border-radius: 6px;
@@ -702,6 +748,10 @@ span.inline-edit:empty { display: inline-block; min-width: 3ch; }
    `emptyHint`, its words): every section a page has is drawn, and an
    empty one holds this one muted line. */
 .empty-hint { color: var(--muted); font-size: 0.9rem; margin: 0.3rem 0; }
+/* A plan page's hint stands before every list a heading owns, and shows
+   only while that list is empty (plan-chrome.js markEmpty), so an entry
+   dragged in or out in edit mode needs no redraw. */
+.empty-hint[data-plan-empty]:has(+ ul > li) { display: none; }
 /* Every heading level carries one (user decision 2026-10-30), all in
    the same margin column; a page heading's fold hides the siblings below
    it with hidden="until-found", whose box Chrome keeps — so its margins

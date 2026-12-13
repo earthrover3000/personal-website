@@ -126,6 +126,10 @@
      the accent blue. A hue apart from the accent and from the anchor red,
      at each theme's own lightness so it reads on either ground. */
   --sealed-b-mark: light-dark(#1e8f4e, #4cc47e);
+  /* A LENT VALUE'S MARK (user decisions 2026-12-12): amber brackets while
+     an assistant may read the value too (Death Plan's Lend to LLM). Not
+     red: red asks for an action, and a loan ends by itself. */
+  --sealed-lent-mark: light-dark(#c27803, #f0b03f);
   /* THE TODAY WASH — that red under the words that say "today": the site
      roadmap's Today row (stats.css .roadmap-today), the Death Plan's Stats
      (its current stage's end). SAME red both ways; the STRENGTH differs
@@ -532,6 +536,15 @@ g.badge > rect {
   stroke: var(--c, var(--muted)); stroke-width: 1.2; }
 g.badge > text { fill: var(--text); font-size: 11px;
   font-family: ui-monospace, monospace; }
+/* THE FAINT BADGE: the same pill, fainter — a thing not yet under way
+   (采购 Procurement's parcels before they ship, user decision
+   2026-12-11). The colour still says what it says; the shade, the
+   stage. */
+.badge.faint, .badge-look.faint {
+  background: color-mix(in srgb, var(--c, var(--muted)) 6%,
+                        var(--bg, #fff));
+  border-color: color-mix(in srgb, var(--c, var(--muted)) 45%,
+                          transparent); }
 /* THE BARE BUTTON, a glyph and nothing round it (same decision): a ×
    that removes, a ★ that picks. Muted; the picked one wears the accent. */
 button.icon { font: inherit; background: none; border: none;

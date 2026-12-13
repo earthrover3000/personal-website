@@ -219,6 +219,9 @@ export function wireChevrons() {
   if (chevronsWired) return;
   chevronsWired = true;
   document.addEventListener('click', (e) => {
+    // Handled already (doc-list.js wires #content's chevrons too): a
+    // second toggle would put the fold straight back.
+    if (e.defaultPrevented) return;
     const btn = e.target.closest && e.target.closest('.section-chevron');
     const d = btn && chevronFold(btn);
     if (!d) return;

@@ -22,7 +22,8 @@
 // (.container.split, #pane) and email.css's card (.mail).
 
 import { esc, copyText } from './email-box.js';
-import { EMPTY_HINT } from './controls.js';
+import { EMPTY_HINT, label } from './controls.js';
+import { confirmInline } from './edit-mode.js';
 import { dragHandle, dragOrder } from './drag-order.js';
 
 const p = (cls, html) => (html ? `<p class="${cls}">${html}</p>` : '');
@@ -77,6 +78,9 @@ export function syncChevrons() {
 }
 document.addEventListener('toggle', syncChevrons, true);
 document.addEventListener('click', (e) => {
+  // Handled already (controls.js wireChevrons, on a page that has both):
+  // a second toggle would put the fold straight back.
+  if (e.defaultPrevented) return;
   const btn = e.target.closest
     && e.target.closest(`${FOLDS} .section-chevron`);
   if (!btn) return;
@@ -193,13 +197,17 @@ export function docGroups(groups, { archived = null,
 
 // A DOCUMENT'S CARD (user decisions 2026-11-21, 2026-11-24): its whole
 // markdown as HTML (`x.html`, rendered by the page's helper), a Copy
-// button at its top right for the text, plain. Nothing while closed;
-// "Not found." for a lost file.
-export function docCard(x) {
+// button at its top right for the text, plain, and an Edit button left of
+// it when the page lets this one be edited (`canEdit`). Nothing while
+// closed; "Not found." for a lost file.
+export function docCard(x, canEdit = false) {
   if (!x) return '';
   return x.found
-    ? '<button type="button" class="cp doc-copy" title="Copy this '
-      + 'document">Copy</button>'
+    ? '<div class="doc-tools">'
+      + (canEdit ? '<button type="button" class="cp doc-edit" '
+        + `title="Edit this document">${esc(label('edit'))}</button>` : '')
+      + '<button type="button" class="cp doc-copy" title="Copy this '
+      + 'document">Copy</button></div>'
       + `<div class="self-context">${x.html}</div>`
     : p('empty', 'Not found.');
 }
@@ -212,6 +220,89 @@ export function wireDocCopy(box) {
   });
 }
 
+// A DOCUMENT EDITED IN ITS CARD (user decision 2026-12-12, Disclosures):
+// Edit turns the card into one box holding the file's own markdown
+// (`x.text`), its buttons Cancel and Save where Edit and Copy were; Copy
+// is away meanwhile, so a half-changed text is never copied. `save(x,
+// text)` is the page's: it writes the file and redraws, or resolves to
+// false, and the box stays with what was typed. NOTHING TYPED IS LOST BY
+// A CLICK: with changes made, Cancel, another row, a drag or the archived
+// switch asks in the card first, and leaving the page gets the browser's
+// own question.
+let editing = null;       // {dirty(), ask()} while a card is being edited
+
+window.addEventListener('beforeunload', (ev) => {
+  if (!editing || !editing.dirty()) return;
+  ev.preventDefault();
+  ev.returnValue = '';
+});
+
+function wireDocEdit(content, box, current, { can, save }) {
+  const open = (x) => {
+    box.innerHTML = '<div class="doc-tools">'
+      + '<button type="button" class="cp doc-cancel">Cancel</button>'
+      + '<button type="button" class="cp doc-save">'
+      + `${esc(label('commit'))}</button></div>`
+      + '<div class="doc-ask" role="status"></div>'
+      + '<textarea class="doc-text" spellcheck="true"></textarea>';
+    const area = box.querySelector('.doc-text');
+    const ask = box.querySelector('.doc-ask');
+    const saveBtn = box.querySelector('.doc-save');
+    area.setAttribute('aria-label', x.name);
+    // without the file's last line end, so typing goes on from its last
+    // line (an empty bullet, say); the writer puts it back
+    area.value = x.text.replace(/\n+$/, '');
+    const was = area.value;       // as the box holds it, line ends and all
+    const close = () => {
+      editing = null;
+      box.innerHTML = docCard(x, true);
+    };
+    editing = {
+      dirty: () => area.isConnected && area.value !== was,
+      ask: () => confirmInline(ask, 'Discard your changes?', {
+        yes: 'Discard', no: 'Keep editing', onYes: close,
+        onNo: () => { ask.replaceChildren(); area.focus(); },
+      }),
+    };
+    box.querySelector('.doc-cancel').addEventListener('click', () => {
+      if (editing.dirty()) editing.ask();
+      else close();
+    });
+    saveBtn.addEventListener('click', async () => {
+      if (area.value === was) { close(); return; }
+      const mine = editing;
+      saveBtn.disabled = true;
+      area.readOnly = true;
+      const ok = await save(x, area.value);
+      if (ok !== false) {
+        if (editing === mine) editing = null;
+        return;
+      }
+      saveBtn.disabled = false;
+      area.readOnly = false;
+    });
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(was.length, was.length);
+  };
+  box.addEventListener('click', (ev) => {
+    const x = current();
+    if (ev.target.closest('.doc-edit') && x && can(x)) open(x);
+  });
+  if (content.dataset.docEditGuard) return;    // it outlives a redraw
+  content.dataset.docEditGuard = '1';
+  const guard = (sel) => (ev) => {
+    if (!editing || !editing.dirty() || !ev.target.closest(sel)) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    editing.ask();
+  };
+  content.addEventListener('click', guard('li, #show-archived'), true);
+  for (const t of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) {
+    content.addEventListener(t, guard('.drag-handle'),
+                             { capture: true, passive: false });
+  }
+}
+
 // The whole list into #content, the card into #pane (or beside the list
 // when the page has no pane): `groups` from `docGroups`; `archived`, when
 // not null, draws the switch in that state and calls `onArchived(on)`
@@ -219,11 +310,13 @@ export function wireDocCopy(box) {
 // `openKey`/`idOf`; `cls` the page's own class on the list's wrapper;
 // `draw(item)` the card (`docCard`'s by default) and `after(item)` what
 // wires it once drawn. `drag`, when given, makes the rows draggable
-// (`wireStageDrag`, below).
+// (`wireStageDrag`, below). `edit`, when given, lets the card be edited
+// (`wireDocEdit`, above; with `docCard` only): {can(item), save(item,
+// text)}.
 export function drawDocList({ groups, items, openKey, idOf,
                               archived = null, onArchived = () => {},
                               draw = docCard, after = null, cls = '',
-                              drag = null }) {
+                              drag = null, edit = null }) {
   const content = document.getElementById('content');
   const pane = document.getElementById('pane');
   const box = '<div class="mail doc-box" id="doc-box"></div>';
@@ -243,8 +336,16 @@ export function drawDocList({ groups, items, openKey, idOf,
   if (!items.length) return;
   openOne(document.getElementById('doc-list'),
           document.getElementById('doc-box'), items,
-          { key: openKey, idOf, draw, after });
+          { key: openKey, idOf, after,
+            draw: edit ? (x) => docCard(x, !!x && edit.can(x)) : draw });
   wireDocCopy(document.getElementById('doc-box'));
+  if (edit) {
+    const list = document.getElementById('doc-list');
+    wireDocEdit(content, document.getElementById('doc-box'), () => {
+      const on = list.querySelector('li.on[data-i]');
+      return on ? items[+on.dataset.i] : null;
+    }, edit);
+  }
 }
 
 // ---- dragging rows between stages ------------------------------------------

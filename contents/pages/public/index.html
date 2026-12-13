@@ -199,6 +199,10 @@
      the accent blue. A hue apart from the accent and from the anchor red,
      at each theme's own lightness so it reads on either ground. */
   --sealed-b-mark: light-dark(#1e8f4e, #4cc47e);
+  /* A LENT VALUE'S MARK (user decisions 2026-12-12): amber brackets while
+     an assistant may read the value too (Death Plan's Lend to LLM). Not
+     red: red asks for an action, and a loan ends by itself. */
+  --sealed-lent-mark: light-dark(#c27803, #f0b03f);
   /* THE TODAY WASH — that red under the words that say "today": the site
      roadmap's Today row (stats.css .roadmap-today), the Death Plan's Stats
      (its current stage's end). SAME red both ways; the STRENGTH differs
@@ -605,6 +609,15 @@ g.badge > rect {
   stroke: var(--c, var(--muted)); stroke-width: 1.2; }
 g.badge > text { fill: var(--text); font-size: 11px;
   font-family: ui-monospace, monospace; }
+/* THE FAINT BADGE: the same pill, fainter — a thing not yet under way
+   (采购 Procurement's parcels before they ship, user decision
+   2026-12-11). The colour still says what it says; the shade, the
+   stage. */
+.badge.faint, .badge-look.faint {
+  background: color-mix(in srgb, var(--c, var(--muted)) 6%,
+                        var(--bg, #fff));
+  border-color: color-mix(in srgb, var(--c, var(--muted)) 45%,
+                          transparent); }
 /* THE BARE BUTTON, a glyph and nothing round it (same decision): a ×
    that removes, a ★ that picks. Muted; the picked one wears the accent. */
 button.icon { font: inherit; background: none; border: none;
@@ -2056,7 +2069,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="../../../">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">27,383 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-11" class="relative-time relative-time-coarse">2026-12-11</time></p>
+<p class="head-meta"><a href="site-stats/">27,383 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-13" class="relative-time relative-time-coarse">2026-12-13</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

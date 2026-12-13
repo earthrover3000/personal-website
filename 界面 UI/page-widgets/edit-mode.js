@@ -50,6 +50,11 @@
 //   holds more — the plan pages' bilingual rows, links in them — uses
 //   `editableRegion`, which keeps the block's children and only reports
 //   that it changed. One behaviour either way: Enter, Esc, leave to commit.
+// - A PAIR — one thing in English and Chinese — is edited in ONE box
+//   (`editablePair`, user decisions 2026-12-13: "one box like the plan
+//   pages'", "make sure all pages are SSOT"): its two lines are armed as
+//   any field is, and the box around them is the one outline. Their names
+//   while empty come from `pairNames`, so every page words them alike.
 // - The look (the outline, the placeholder, the button) is docs.css's.
 //
 // SAVE, OR DISCARD (user decision 2026-10-24: "offer to save or click edit
@@ -307,10 +312,12 @@ export function editableRegion(el, { multiline = false, onCommit = () => {},
   return el;
 }
 
-/** End `el`'s in-place editing (edit mode left). */
+/** End `el`'s in-place editing (edit mode left) — a field, or a pair's
+ *  box (`editablePair`) and its lines. */
 export function stopEditing(el) {
   el.removeAttribute('contenteditable');
-  el.classList.remove('inline-edit', 'inline-edit-multi');
+  el.classList.remove('inline-edit', 'inline-edit-multi', 'inline-edit-pair',
+                      'inline-edit-pair-inline', 'inline-edit-line');
   el.removeAttribute('role');
   el.removeAttribute('aria-multiline');
 }
@@ -339,6 +346,49 @@ export function editable(el, { value = '', placeholder = '', multiline = false,
       }
     },
   });
+}
+
+// ONE BOX FOR A PAIR (user decisions 2026-12-13: "the Chinese and English
+// seems to be one entry" on the plan pages, separate boxes elsewhere — "I
+// want to unify the style", "make sure all pages are SSOT"). One thing in
+// two languages is edited as the plan pages edit a row: in one box, its
+// English and Chinese lines inside it. Each line is still its own field,
+// armed by `editable` or `editableRegion` and committed on its own, so a
+// page saves a pair as it saved two fields; only the box is new. Where
+// the text is sealed, both lines are typed by hand (no model may read it
+// to translate); where it is not, a plan row's Chinese may come from
+// Claude — the box is the same either way.
+//
+// An empty line shows its name greyed, as any empty field. While its twin
+// has text it shows only when its box is being typed in (docs.css), so
+// arming a page moves nothing (user decision 2026-10-24) and a twin still
+// to be written is one Tab or click away. It stays in the page, a line of
+// no height, so `keepEditFocus` can put the caret back in it.
+
+/** The names a pair's two lines show while empty, and a sealed pair's
+ *  bars: the field's own name on the English line and that name · 中文
+ *  on the Chinese one; "English" and "中文" for a pair with no name of its
+ *  own. `zhFirst`: the Chinese line leads (a pair whose Chinese is the
+ *  main line, as Procurement's). Returns [first line's, second line's]. */
+export function pairNames(label = '', { zhFirst = false } = {}) {
+  const en = label || 'English';
+  const zh = label ? label + ' · 中文' : '中文';
+  return zhFirst ? [zh, en] : [en, zh];
+}
+
+/** Draw a pair's two lines, `first` and `second` (already armed), in ONE
+ *  box: `box`, which holds them both, becomes the dashed outline, and the
+ *  lines draw none of their own — any other field in the box (a Checklist
+ *  item's count) keeps its own. `inline`: the two share a line, a name and
+ *  its twin ("中文 · English"), rather than one under the other; an empty
+ *  half of one then stays shown, as it costs no line. Returns `box`. */
+export function editablePair(box, first, second, { inline = false } = {}) {
+  box.classList.add('inline-edit-pair');
+  box.classList.toggle('inline-edit-pair-inline', inline);
+  for (const line of [first, second]) {
+    if (line) line.classList.add('inline-edit-line');
+  }
+  return box;
 }
 
 // THE FLOATING PANEL (user decision 2026-10-24: in edit mode nothing may

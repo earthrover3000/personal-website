@@ -312,6 +312,8 @@
     document.querySelectorAll('section ul').forEach(sortList);
     addSectionControls();
     renumberLis();
+    // An empty heading says so (plan-chrome markEmpty, the one hint).
+    PC.markEmpty(document.getElementById('plan-panel') || document);
     updateZhBreaks();
     // Numbered and laid out, so an `#entry-U.2.1` link can land now.
     PC.revealFromHash();

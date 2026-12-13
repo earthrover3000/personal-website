@@ -1097,18 +1097,25 @@
     setEntryId(newLi, null, true);
     const textSpan = document.createElement('span');
     textSpan.className = 'li-text';
-    if (isEditing()) makeEditable(textSpan);
     textSpan.appendChild(document.createTextNode(' '));
     newLi.appendChild(textSpan);
+    if (isEditing()) makeEditable(textSpan);   // in its row: an entry's
     addControls(newLi);
     renumberLis();
+    placeCaret(textSpan);
+  }
+
+  // The caret at the start of a new row's text: in its English line while
+  // editing (`armRow`), else in the text itself.
+  function placeCaret(textSpan) {
+    const at = textSpan.querySelector(':scope > .li-en') || textSpan;
     const range = document.createRange();
-    const sel = window.getSelection();
-    range.setStart(textSpan.firstChild, 0);
+    range.setStart(at.firstChild || at, 0);
     range.collapse(true);
+    const sel = window.getSelection();
     sel.removeAllRanges();
     sel.addRange(range);
-    newLi.focus();
+    if (at.isContentEditable) at.focus();
   }
 
   // Asked in the row's own controls, not a browser dialog (edit-mode.js
@@ -1136,17 +1143,12 @@
     setEntryId(newLi, null, true);
     const textSpan = document.createElement('span');
     textSpan.className = 'li-text';
-    if (isEditing()) makeEditable(textSpan);
     textSpan.appendChild(document.createTextNode(' '));
     newLi.appendChild(textSpan);
+    if (isEditing()) makeEditable(textSpan);   // in its row: an entry's
     addControls(newLi);
     renumberLis();
-    const range = document.createRange();
-    const sel = window.getSelection();
-    range.setStart(textSpan.firstChild, 0);
-    range.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(range);
+    placeCaret(textSpan);
   }
 
   function addSectionControls() {
@@ -1180,12 +1182,68 @@
   // ---- Edit mode ----
   // The shelf's edit-mode.js since 2026-10-24: a row's text and the
   // headings are edited in place with its one behaviour and look (Enter or
-  // leaving commits, Esc puts it back), keeping the row's bilingual
-  // children (`editableRegion`); each commit is an edit (`edited`).
+  // leaving commits, Esc puts it back; `editableRegion`); each commit is an
+  // edit (`edited`).
+  // A ROW IS A PAIR IN ONE BOX, the shelf's (edit-mode.js `editablePair`,
+  // user decisions 2026-12-13: every page edits an English/Chinese pair
+  // as this page edits a row — "make sure all pages are SSOT"): its
+  // English and its 中文 are a line each in the row's box (`armRow`), so a
+  // row with no Chinese has an empty line for it, greyed "中文" while the
+  // box is typed in. Until then the row was one region holding both, and
+  // a Chinese line could not be started here. Only an ENTRY's row is a
+  // pair (`isEntryRow`): a note under one (the site map's Privacy-spec
+  // lines) saves no Chinese, so it stays one region, offered no line it
+  // could not keep.
   const EDITABLE = 'section .li-text, section h3, section h4, section h5, section h6';
   function makeEditable(el) {
     if (!EditMode) { el.setAttribute('contenteditable', 'true'); return; }
+    if (el.classList.contains('li-text') && el.parentElement
+        && isEntryRow(el.parentElement)) {
+      armRow(el);
+      return;
+    }
     EditMode.editableRegion(el, { onCommit: () => edited() });
+  }
+
+  // A row's text as two lines in its box: the English — its words and
+  // links, gathered into a line of their own (`.li-en`) while editing —
+  // and its `.zh`, made empty when it has none. An optional `.li-title`
+  // keeps a box of its own. An armed row is left as it is.
+  function armRow(liText) {
+    if (liText.querySelector(':scope > .li-en')) return;
+    const title = liText.querySelector(':scope > .li-title');
+    let zh = liText.querySelector(':scope > .zh');
+    const en = document.createElement('span');
+    en.className = 'li-en';
+    [...liText.childNodes].filter(n => n !== title && n !== zh)
+      .forEach(n => en.appendChild(n));
+    // Blank (a new row's lone space, there for a caret) is empty, so the
+    // line shows its name as an empty half does.
+    if (!en.textContent.trim()) en.textContent = '';
+    if (title) title.after(en);
+    else liText.prepend(en);
+    if (!zh) {
+      zh = document.createElement('span');
+      zh.className = 'zh';
+      liText.appendChild(zh);
+    }
+    [en.dataset.placeholder, zh.dataset.placeholder] = EditMode.pairNames();
+    for (const line of title ? [title, en, zh] : [en, zh]) {
+      EditMode.editableRegion(line, { onCommit: () => edited() });
+    }
+    EditMode.editablePair(liText, en, zh);
+  }
+
+  // Edit mode left: the English back as the row's own text, an empty 中文
+  // dropped (a row draws none, renderLeafItem), and the box undone — so
+  // the row is as it was drawn, and a save reads it as before.
+  function disarmRow(liText) {
+    const en = liText.querySelector(':scope > .li-en');
+    if (en) en.replaceWith(...en.childNodes);
+    const zh = liText.querySelector(':scope > .zh');
+    if (zh && !zh.textContent.trim()) zh.remove();
+    else if (zh) delete zh.dataset.placeholder;
+    EditMode.stopEditing(liText);
   }
 
   function applyEditables() {
@@ -1193,6 +1251,10 @@
   }
 
   function removeEditables() {
+    if (EditMode) {
+      document.querySelectorAll('section .li-text.inline-edit-pair')
+        .forEach(disarmRow);
+    }
     document.querySelectorAll('[contenteditable]').forEach(el => {
       if (EditMode) EditMode.stopEditing(el);
       else el.removeAttribute('contenteditable');
@@ -1421,6 +1483,56 @@
     btn.title = btn.getAttribute('aria-label');
   }
 
+  // ---- An empty heading says so ----
+  // AN EMPTY SECTION SHOWS ITS HEADING AND THE ONE HINT (user decision
+  // 2026-12-04, controls.js EMPTY_HINT). The plan pages took it on
+  // 2026-12-13, when every page in sections took the plan look and the
+  // plan pages took this one thing from the others. A heading with no
+  // entries anywhere beneath it holds "Nothing here yet." in grey
+  // (docs.css .empty-hint); one with sub-headings leaves it to them. Only
+  // for no entries — never for entries the stage filter hides, which are
+  // still there ("yet" would be wrong).
+  // A hint sits before EVERY list that belongs to a heading of its own,
+  // and docs.css shows it only while that list is empty — so a list
+  // emptied by a drag in edit mode says so at once, and one that gains
+  // an entry stops, with no redraw. The save path reads lists and
+  // headings only, so a hint is never saved.
+  const hintLevel = el => {
+    const m = /^H([2-6])$/.exec(el.tagName);
+    return m ? +m[1] : 0;
+  };
+  function markEmpty(root = document) {
+    const words = Controls ? Controls.EMPTY_HINT : 'Nothing here yet.';
+    const hint = () => {
+      const p = document.createElement('p');
+      p.className = 'empty-hint';
+      p.dataset.planEmpty = '';
+      p.textContent = words;
+      return p;
+    };
+    root.querySelectorAll('.empty-hint[data-plan-empty]')
+      .forEach(p => p.remove());
+    root.querySelectorAll('section > details.section-collapse')
+      .forEach(box => {
+        const kids = Array.from(box.children);
+        if (!kids.some(k => k.tagName === 'UL' || hintLevel(k))) {
+          box.appendChild(hint());       // a section with nothing in it
+          return;
+        }
+        let owner = 2;                   // the section's own h2
+        kids.forEach((k, i) => {
+          const lv = hintLevel(k);
+          if (lv) { owner = lv; return; }
+          if (k.tagName !== 'UL') return;
+          // The next heading: a deeper one is this heading's own child, so
+          // this heading's entries are those below it, and it says nothing.
+          const next = kids.slice(i + 1).find(n => hintLevel(n));
+          if (next && hintLevel(next) > owner) return;
+          k.before(hint());
+        });
+      });
+  }
+
   function sectionCollapse(h2) {
     const details = document.createElement('details');
     details.className = 'section-collapse';
@@ -1578,7 +1690,7 @@
     watchFiles,
     configure, setLegend, legend, setVersionOrder, versionOrder, versionColor,
     activeFilter, beginExtract, extractWarnings, carryForwardUnrendered,
-    selectedRow, clearSelection, sectionCollapse, addHeadingFolds,
+    selectedRow, clearSelection, sectionCollapse, addHeadingFolds, markEmpty,
     styleVersionEl, buildTocOl, slugify, appendAddRow, escHtml,
     appendLinkedText, renumberLis, updateCounts, setLiNum, isEditing, sortList,
     toggleStatus, legendRows, buildLegend, buildFilterBar,

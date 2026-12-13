@@ -67,10 +67,25 @@ h3.row-group .col-head { margin-left: auto; padding-right: 0.5rem; }
 /* THE CARD, ONE STYLE (user decision 2026-11-24: "SSOT the style") */
 .doc-box { margin-top: 0; position: relative; }
 /* its Copy button, top right, the title kept clear of it (2026-11-23) */
-.doc-box .doc-copy { position: absolute; top: 0.7rem; right: 0.9rem; }
+.doc-box > .doc-copy,
+.doc-box .doc-tools { position: absolute; top: 0.7rem; right: 0.9rem; }
+/* Edit left of it, on a document edited here (2026-12-12) */
+.doc-box .doc-tools { display: flex; gap: 0.35rem; }
 /* inside the card, the card's small type; headings scale from it */
 .doc-box .self-context { margin-top: 0; font-size: inherit; }
 .doc-box h1 { font-size: 1.25em; margin: 0 0 0.5rem; padding-right: 4rem; }
+.doc-box .doc-tools:has(.doc-edit) + .self-context h1:first-child {
+  padding-right: 9rem; }
+/* the box it is edited in, under its buttons: as tall as its text */
+.doc-box .doc-ask { min-height: 1.6rem; padding-right: 9rem; }
+.doc-box .doc-ask button { font: inherit; padding: 0; border: 0;
+  background: none; color: var(--accent); cursor: pointer;
+  text-decoration: underline; }
+.doc-box .doc-text { display: block; width: 100%; box-sizing: border-box;
+  margin-top: 0.4rem; min-height: 16rem; field-sizing: content;
+  resize: vertical; font: inherit; line-height: 1.5; color: var(--text);
+  background: var(--bg, var(--surface)); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.5rem 0.6rem; }
 .doc-box h2 { font-size: 1.1em; margin: 0.8rem 0 0.3rem; }
 .doc-box h3 { font-size: 1em; margin: 0.6rem 0 0.2rem; }
 /* a document's text keeps its lists' markers: the index stylesheet takes
