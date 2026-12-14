@@ -120,7 +120,7 @@
   ]).then(([d, e, c]) => {
     DragOrder = d; EditMode = e; Controls = c;
     c.paintControls();      // the controls row's [data-control] buttons
-    wireFoldAllButton();    // and Expand all, in the Contents' corner
+    wireFoldAllButton();    // and Expand all, in the controls row
   }).catch((err) => console.error('plan-chrome.js: shelf modules', err));
   // "➕ Add item", as controls.js says it (before it loads: the bare words,
   // and painted as soon as it does).
@@ -1611,19 +1611,16 @@
 
   // ---- Expand all ----
   // THE PAGE'S ONE EXPAND ALL (controls.js, THE EXPAND ALL BUTTON; user
-  // decision 2026-12-14), in the Contents' corner (user decision
-  // 2026-12-13; plan_page `TOC_FOLD_BUTTON`): it opens or shuts every fold
-  // in its tab — the sections, their sub-headings, and the Contents' own
-  // sub-lists. The Plan tab's is in the page's markup; the Links tab
-  // draws its own (plan-links.js) and hands it here. Until that day the
-  // corner held a grey word of the plan pages' own (`tocToggleAll`,
-  // below, kept for a page drawn before), which opened the Contents'
-  // sub-lists and nothing on the page — on a plan with no sub-pages,
-  // nothing at all. A sub-heading folds by `data-folded` (above), so it
-  // is handed as a stand-in with an `open` to read and set; its chevron's
-  // click resyncs the buttons.
-  const foldAllSyncs = new Set();
-  const syncFoldAll = () => foldAllSyncs.forEach(sync => sync());
+  // decision 2026-12-14), in the controls row after ✏️ Edit (plan_page
+  // `CONTROLS_LINE`): it opens or shuts every fold in the tab on screen
+  // — Plan or Links — the sections, their sub-headings, and the
+  // Contents' own sub-lists. From 2026-12-13 until then each tab kept
+  // one in its Contents' corner; before that the corner held a grey
+  // word (`tocToggleAll`, below, kept for a page drawn before), which
+  // opened the Contents' sub-lists and nothing on the page. A
+  // sub-heading folds by `data-folded` (above), so it is handed as a
+  // stand-in with an `open` to read and set; its chevron's click resyncs.
+  let syncFoldAll = () => {};
   function tabFolds(root) {
     const out = [...root.querySelectorAll(
       'details.section-collapse, .toc details')];
@@ -1640,20 +1637,28 @@
       });
     return out;
   }
-  // Wire `btn` over the folds under `root` (a tab's panel); before the
-  // shelf's controls.js is in, it waits for it.
-  const waitingFoldAll = [];
-  function wireTocFoldAll(btn, root) {
-    if (!Controls) { waitingFoldAll.push([btn, root]); return; }
-    const sync = Controls.wireFoldAll(btn, () => tabFolds(root));
-    foldAllSyncs.add(sync);
-    sync();
+  // The tab on screen: the first panel not hidden, or — a page without
+  // tabs (the website's site map) — the whole page.
+  const PANELS = ['plan-panel', 'links-panel'];
+  function shownTab() {
+    const shown = PANELS.map(id => document.getElementById(id))
+      .find(p => p && !p.hidden);
+    return shown || document;
   }
   function wireFoldAllButton() {
-    const plan = document.getElementById('plan-panel') || document;
-    const btn = plan.querySelector('.toc-header .fold-all');
-    if (btn) wireTocFoldAll(btn, plan);
-    waitingFoldAll.splice(0).forEach(([b, root]) => wireTocFoldAll(b, root));
+    // A page drawn before the move keeps its button in the Contents.
+    const btn = document.getElementById('fold-all')
+      || document.querySelector('.toc-header .fold-all');
+    if (!btn) return;
+    syncFoldAll = Controls.wireFoldAll(btn, () => tabFolds(shownTab()));
+    syncFoldAll();
+    // Switching tabs changes which folds it reads, so which word is right.
+    const watch = new MutationObserver(() => syncFoldAll());
+    PANELS.forEach(id => {
+      const p = document.getElementById(id);
+      if (p) watch.observe(p, { attributes: true,
+                                attributeFilter: ['hidden'] });
+    });
   }
 
   // Find-in-page found a match in a fold: unfold every heading above it.
@@ -1745,7 +1750,7 @@
     configure, setLegend, legend, setVersionOrder, versionOrder, versionColor,
     activeFilter, beginExtract, extractWarnings, carryForwardUnrendered,
     selectedRow, clearSelection, sectionCollapse, addHeadingFolds, markEmpty,
-    wireTocFoldAll,
+    syncFoldAll: () => syncFoldAll(),
     styleVersionEl, buildTocOl, slugify, appendAddRow, escHtml,
     appendLinkedText, renumberLis, updateCounts, setLiNum, isEditing, sortList,
     toggleStatus, legendRows, buildLegend, buildFilterBar,

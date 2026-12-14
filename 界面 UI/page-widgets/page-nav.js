@@ -12,7 +12,7 @@
 //       closed; this file is the SSOT for that behaviour). The h2 headings
 //       become toggles, TOC links / URL hashes expand their target, and
 //       the page's one Expand all (controls.js, THE EXPAND ALL BUTTON)
-//       sits in the TOC header. Collapsing is done by
+//       sits in its controls row. Collapsing is done by
 //       classing each element BETWEEN h2s (never re-parenting — pages
 //       style via `.container > ul` etc. and a wrapper div would orphan
 //       them) with height:0/overflow:hidden/visibility:hidden rather than
@@ -101,6 +101,28 @@
       h2.dispatchEvent(new CustomEvent('section-expanded', { bubbles: true }));
       window.dispatchEvent(new Event('resize'));
     }
+  }
+
+  // controls.js `homeFoldAll`'s place for a button, taken now rather than
+  // when the module is in: the controls row under the status line, after
+  // ✏️ Edit and what edit mode keeps beside it — or, on a page with none,
+  // a row made for it there.
+  function homeButton(btn, container) {
+    var row = document.querySelector('.controls-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'controls-row';
+      row.setAttribute('data-fold-home', '');
+      var at = container.querySelector(':scope > p.head-meta')
+        || container.querySelector(':scope > h1');
+      if (at) at.insertAdjacentElement('afterend', row);
+      else container.insertBefore(row, container.firstChild);
+    }
+    var edits = row.querySelectorAll(
+      ':scope > #edit-btn, :scope > #save-btn, :scope > .edit-ask');
+    var last = edits[edits.length - 1];
+    if (last) last.insertAdjacentElement('afterend', btn);
+    else row.insertBefore(btn, row.firstChild);
   }
 
   function buildToc(container) {
@@ -219,25 +241,26 @@
     // ---- Collapse sections by default -------------------------------
     injectCollapseStyles();
 
-    // EXPAND ALL in the TOC header: the page's one button (controls.js, THE
-    // EXPAND ALL BUTTON; user decision 2026-12-14) — its words, its look
-    // and what it does are the shelf's, taken up once the module is in.
-    // Drawn now, as index_page FOLD_BUTTON's markup, so the header does
-    // not move when it is. Pre-placed TOC markup may lack a header; skip
-    // the button there.
-    var headerEl = toc.querySelector('.toc-header');
+    // EXPAND ALL, the page's one (controls.js, THE EXPAND ALL BUTTON), in
+    // its controls row after ✏️ Edit (user decision 2026-12-14): the
+    // page's own #fold-all where its markup draws one — these sections
+    // then join what it opens, beside the page's own folds — else one
+    // made now, as index_page FOLD_BUTTON's markup, and stood where
+    // controls.js `homeFoldAll` stands it, so the page does not move when
+    // the module comes in. Its words, look and click are the shelf's.
     var syncAll = function () {};
     function syncAllBtn() { syncAll(); }
-    if (headerEl && !headerEl.querySelector('.fold-all') && HERE) {
-      var controls = document.createElement('div');
-      controls.className = 'toc-controls';
-      var allBtn = document.createElement('button');
-      allBtn.type = 'button';
-      allBtn.className = 'button fold-all';
-      allBtn.setAttribute('data-control', 'expandAll');
-      allBtn.textContent = 'Expand all';
-      controls.appendChild(allBtn);
-      headerEl.appendChild(controls);
+    if (HERE) {
+      var allBtn = document.getElementById('fold-all');
+      if (!allBtn) {
+        allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.id = 'fold-all';
+        allBtn.className = 'button fold-all';
+        allBtn.setAttribute('data-control', 'expandAll');
+        allBtn.textContent = 'Expand all';
+        homeButton(allBtn, container);
+      }
       // A section, as the shelf's button reads and sets a fold.
       var folds = function () {
         return Array.prototype.map.call(h2s, function (h) {
@@ -248,10 +271,9 @@
         });
       };
       import(new URL('controls.js', HERE).href).then(function (C) {
-        syncAll = C.wireFoldAll(allBtn, folds);
+        syncAll = C.wireFoldAll(allBtn, folds, { source: 'page-nav' });
         syncAll();
       }).catch(function (e) {
-        allBtn.hidden = true;
         console.error('page-nav.js: controls.js', e);
       });
     }

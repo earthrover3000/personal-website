@@ -85,15 +85,19 @@ export function label(key, more = '') {
 // pages' only opened the Contents' own sub-lists, never the page.
 //   - ITS LOOK is THE BUTTON (base.css `button.button`), its words
 //     `expandAll` / `collapseAll` above, what it does `wireFoldAll`.
-//   - WHERE IT STANDS, one rule: in the corner of the page's Contents box
-//     while the page shows one (user decision 2026-12-13) — the plan
-//     pages', plan-sections.js's and page-nav.js's box; otherwise in the
-//     controls line, after ✏️ Edit (index_page `FOLD_BUTTON`, drawn from
-//     the first paint; `homeFoldAll` makes a line for a page drawn with
-//     none); on a stats table, at the right end of the table's own row
-//     of switches (user decision 2026-11-29, source_stats.outline).
-//   - WHAT IT OPENS: every fold on the page, sub-folds included — each
-//     page names its folds in `folds()`.
+//   - WHERE IT STANDS, one rule: in the page's CONTROLS LINE, the row of
+//     buttons under the status line, after ✏️ Edit (user decision
+//     2026-12-14: "make it SSOT to the button row") — index_page
+//     `FOLD_BUTTON`, drawn there from the first paint, or, on a page
+//     drawn with no line, one made for it (`homeFoldAll`). From
+//     2026-12-13 until then it stood in the corner of a page's Contents
+//     box. The one exception is a stats table: at the right end of the
+//     table's own row of switches (user decision 2026-11-29,
+//     source_stats.outline), since it folds that table and nothing else.
+//   - WHAT IT OPENS: every fold on the page, sub-folds included. Each
+//     part of a page that folds hands its own (`wireFoldAll`'s `source`):
+//     the Death Plan's lists and plan-sections.js's Contents, or Legacy's
+//     lists and page-nav.js's parts, open from the same button.
 
 /** The button, made where a page's markup holds none: index_page
  *  `FOLD_BUTTON`'s markup (its `id` aside — a page's own in its controls
@@ -131,20 +135,10 @@ export function homeFoldAll(button) {
   else row.prepend(button);
 }
 
-/** Take `button` out of its controls line (into a Contents box's
- *  corner, `host`), and put away a line made only for it. */
-export function boxFoldAll(button, host) {
-  const from = button.parentElement;
-  if (from === host) return;
-  host.append(button);
-  if (from && from.hasAttribute('data-fold-home')
-      && !from.querySelector(':scope > :not([hidden])')) from.hidden = true;
-}
-
 /** THE PAGE'S EXPAND ALL, ready: its `#fold-all`, drawn in its controls
  *  line from the first paint (index_page `FOLD_BUTTON`), or — where its
  *  markup holds none — one made and stood there (`homeFoldAll`); wired
- *  over `folds()`. Returns `sync`, as `wireFoldAll`. */
+ *  over `folds()`, as `opts.source` (`wireFoldAll`). Returns `sync`. */
 export function mountFoldAll(folds, opts = {}) {
   let b = document.getElementById('fold-all');
   if (!b) {
@@ -157,7 +151,8 @@ export function mountFoldAll(folds, opts = {}) {
   return sync;
 }
 
-const wiredFoldAll = new WeakMap();   // button -> { folds, apply, sync }
+// button -> { sources: Map(source -> { folds, apply }), sync }
+const wiredFoldAll = new WeakMap();
 
 /** Wire `button`, the page's one EXPAND ALL / COLLAPSE ALL (above), over
  *  `folds()` — the page's folds, sub-folds included: "Expand all" while
@@ -175,18 +170,27 @@ const wiredFoldAll = new WeakMap();   // button -> { folds, apply, sync }
 // `apply(open)`, when given, does the opening and shutting instead — for
 // a page that remembers its folds by click (the Master Plan's Projects
 // page, whose Archive is drawn later and follows the last press).
-export function wireFoldAll(button, folds, { apply = null } = {}) {
-  // Wired once: a second call (a page that redraws and mounts again)
-  // hands the button its new `folds` and gets the same `sync`, rather
-  // than a second click handler that would put every fold straight back.
+//
+// `source` names the part of the page these folds are: a page whose
+// parts fold apart — the Death Plan's lists and the Contents over them,
+// Legacy's lists and its page-nav.js parts — hands each under its own
+// name, and the one button opens them all. Wired once: a second call
+// with the same `source` (a page that redraws and mounts again) hands
+// new `folds` and gets the same `sync`, rather than a second click
+// handler that would put every fold straight back.
+export function wireFoldAll(button, folds,
+                            { apply = null, source = 'page' } = {}) {
   const had = wiredFoldAll.get(button);
   if (had) {
-    Object.assign(had, { folds, apply });
+    had.sources.set(source, { folds, apply });
     return had.sync;
   }
-  const w = { folds, apply };
+  const w = { sources: new Map([[source, { folds, apply }]]) };
+  const each = () => [...w.sources.values()];
+  // Every part's folds, each once (two parts may hand the same <details>).
+  const every = () => [...new Set(each().flatMap((p) => p.folds()))];
   w.sync = () => {
-    const all = w.folds();
+    const all = every();
     button.hidden = false;
     button.disabled = !all.length;
     button.title = all.length ? '' : 'Nothing to fold here';
@@ -195,9 +199,11 @@ export function wireFoldAll(button, folds, { apply = null } = {}) {
       ? 'expandAll' : 'collapseAll');
   };
   button.addEventListener('click', () => {
-    const open = w.folds().some((d) => !d.open);
-    if (w.apply) w.apply(open);
-    else for (const d of w.folds()) d.open = open;
+    const open = every().some((d) => !d.open);
+    for (const p of each()) {
+      if (p.apply) p.apply(open);
+      else for (const d of p.folds()) d.open = open;
+    }
     w.sync();
   });
   // A fold opened or closed by hand changes which word is right.

@@ -109,29 +109,12 @@
   const tabHead = (letter) => (PO() && PO().tabNumber
     ? PO().tabNumber(PO().TABS.links, letter) : 'L.' + letter);
 
-  // EXPAND ALL in the Contents' corner, as on the Plan tab: the page's
-  // one button (controls.js, THE EXPAND ALL BUTTON; user decision
-  // 2026-12-14), over this tab's folds (plan-chrome `wireTocFoldAll`).
-  // One element, kept across redraws.
-  let foldAll = null;
-  function foldAllCorner() {
-    if (!foldAll) {
-      foldAll = el('button', 'button fold-all', 'Expand all');
-      foldAll.type = 'button';
-      foldAll.dataset.control = 'expandAll';
-    }
-    const ctl = el('div', 'toc-controls');
-    ctl.appendChild(foldAll);
-    return ctl;
-  }
-
   // The Contents list, in the Plan tab's markup (nav.toc), numbered as it
   // numbers: A., A.1., A.1.1.
   function renderToc(parent, secs) {
     const nav = el('nav', 'toc');
     const head = el('div', 'toc-header');
     head.appendChild(el('h2', '', 'Contents'));
-    head.appendChild(foldAllCorner());
     nav.appendChild(head);
     const ol = el('ol');
     const item = (id, label, pages, prefix) => {
@@ -305,8 +288,10 @@
       p.appendChild(section);
     });
     applySearch();
+    // The page's one Expand all (plan-chrome.js) reads this tab's folds
+    // while it is on screen: they were just redrawn.
     const PC = window.PlanChrome;
-    if (PC && PC.wireTocFoldAll) PC.wireTocFoldAll(foldAll, p);
+    if (PC && PC.syncFoldAll) PC.syncFoldAll();
   }
 
   function viewRow(row) {
