@@ -149,18 +149,16 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 /* Rows hidden by a folded section (class managed by stats-table.js; folds
    suspend while the table is flattened via the group toggle). */
 .stats-table tr.fold-hidden { display: none; }
-/* Expand-all / collapse-all button — injected by stats-table.js into the
-   .group-toggle row (or its own row above the table when no group toggle
-   exists). The house pill (base.css, user decision 2026-11-29: "the same
-   style of pills SSOT"), an action, so never lit; margin-left:auto pushes
-   it to the row's right edge (the containers are flex). */
-.fold-all { margin-left: auto; transition: border-color 0.15s; }
-/* Drawn by the page, it holds the width of its longer word, so Collapse
-   all and Expand all are one width (source_stats.outline). */
-.fold-all[data-t] { display: inline-grid; justify-items: center; }
-.fold-all[data-t]::after { content: attr(data-t); height: 0;
-  overflow: hidden; visibility: hidden; }
-.fold-all:hover { border-color: var(--accent); }
+/* THE EXPAND ALL BUTTON on a stats table — every page's one (controls.js;
+   user decision 2026-12-14), in the table's .group-toggle row: drawn by
+   the page from the first paint (source_stats.outline) or put there by
+   stats-table.js (in a row of its own above the table when there is no
+   group toggle). THE SMALL BUTTON (base.css `button.button.small`), the
+   size of the row's pills, and an action, so never lit; margin-left:auto
+   pushes it to the row's right edge (user decision 2026-11-29; the
+   containers are flex). controls.js `steadyWidth` keeps Collapse all and
+   Expand all one width. */
+.group-toggle > .fold-all { margin-left: auto; }
 
 /* View toggle: pure-CSS swap between "date" and "block" columns.
    Both spans render server-side; the radio state hides one or the other
@@ -200,7 +198,7 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 :is(.chart-controls, .parts-controls)
   :is(.view-toggle:not(.segmented), .series-toggle) { gap: 0.25rem; }
 :is(.chart-controls, .parts-controls)
-  :is(:is(.view-toggle, .series-toggle) label, .fold-all) {
+  :is(.view-toggle, .series-toggle) label {
   font-size: 0.78rem; padding: 0.12rem 0.42rem; }
 /* The pills' row sits where it will once the bar moves into the chart's
    grid: padding, because a margin collapses into the heading's before the

@@ -75,23 +75,118 @@ export function label(key, more = '') {
   return (c.glyph ? c.glyph + ' ' : '') + c.text + (more ? ' ' + more : '');
 }
 
-/** A page's one EXPAND ALL / COLLAPSE ALL button (user decision
- *  2026-10-25), over `folds()` — the page's <details>, nested ones
- *  included: "Expand all" while any is closed, else "Collapse all", the
- *  rule the plan pages' TOC (plan-chrome.js `tocToggleAll`), page-nav.js
- *  and the stats tables each keep in a copy of their own. Always shown
- *  (user decision 2026-12-07: "Expand all pill should be there all the
- *  time"): while the page has no folds — Sourcing under ✏ Edit, a filter
- *  showing nothing — it stays in its place, greyed. Each fold's own toggle event fires as it changes, so
- *  a page that remembers its folds remembers these too. Returns `sync`:
+// THE EXPAND ALL BUTTON — every page that folds has this one, and no page
+// draws a toggle of its own (user decisions 2026-10-25: one button, two
+// words; 2026-12-07: always there, one width; 2026-12-14: "in every page
+// where there is expand/collapse feature … the SSOT button for
+// expand/collapse all"). Until that day the plan pages' Contents,
+// plan-sections.js's, page-nav.js's and the stats tables' each kept a
+// copy, three of them a grey word rather than this button — and the plan
+// pages' only opened the Contents' own sub-lists, never the page.
+//   - ITS LOOK is THE BUTTON (base.css `button.button`), its words
+//     `expandAll` / `collapseAll` above, what it does `wireFoldAll`.
+//   - WHERE IT STANDS, one rule: in the corner of the page's Contents box
+//     while the page shows one (user decision 2026-12-13) — the plan
+//     pages', plan-sections.js's and page-nav.js's box; otherwise in the
+//     controls line, after ✏️ Edit (index_page `FOLD_BUTTON`, drawn from
+//     the first paint; `homeFoldAll` makes a line for a page drawn with
+//     none); on a stats table, at the right end of the table's own row
+//     of switches (user decision 2026-11-29, source_stats.outline).
+//   - WHAT IT OPENS: every fold on the page, sub-folds included — each
+//     page names its folds in `folds()`.
+
+/** The button, made where a page's markup holds none: index_page
+ *  `FOLD_BUTTON`'s markup (its `id` aside — a page's own in its controls
+ *  line is `#fold-all`), labelled. Wire it with `wireFoldAll`. */
+export function foldAllButton() {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'button fold-all';
+  b.dataset.control = 'expandAll';
+  b.textContent = label('expandAll');
+  return b;
+}
+
+/** Stand `button` in the page's controls line, after ✏️ Edit and what
+ *  edit mode keeps beside it (💾 Save, its message slot): the line under
+ *  the status line, or — a page drawn with none — one made for it there
+ *  (user decision 2026-11-11, index_page `controls_line`: a line only
+ *  where there are controls). */
+export function homeFoldAll(button) {
+  let row = document.querySelector('.controls-row');
+  if (!row) {
+    row = document.createElement('div');
+    row.className = 'controls-row';
+    row.dataset.foldHome = '';
+    const meta = document.querySelector('.head-meta')
+      || document.querySelector('h1');
+    if (meta) meta.after(row);
+    else document.body.prepend(row);
+  }
+  row.hidden = false;
+  if (button.parentElement === row) return;
+  const edit = [...row.querySelectorAll(
+    ':scope > :is(#edit-btn, #save-btn, .edit-ask)')].pop();
+  if (edit) edit.after(button);
+  else row.prepend(button);
+}
+
+/** Take `button` out of its controls line (into a Contents box's
+ *  corner, `host`), and put away a line made only for it. */
+export function boxFoldAll(button, host) {
+  const from = button.parentElement;
+  if (from === host) return;
+  host.append(button);
+  if (from && from.hasAttribute('data-fold-home')
+      && !from.querySelector(':scope > :not([hidden])')) from.hidden = true;
+}
+
+/** THE PAGE'S EXPAND ALL, ready: its `#fold-all`, drawn in its controls
+ *  line from the first paint (index_page `FOLD_BUTTON`), or — where its
+ *  markup holds none — one made and stood there (`homeFoldAll`); wired
+ *  over `folds()`. Returns `sync`, as `wireFoldAll`. */
+export function mountFoldAll(folds, opts = {}) {
+  let b = document.getElementById('fold-all');
+  if (!b) {
+    b = foldAllButton();
+    b.id = 'fold-all';
+    homeFoldAll(b);
+  }
+  const sync = wireFoldAll(b, folds, opts);
+  sync();
+  return sync;
+}
+
+const wiredFoldAll = new WeakMap();   // button -> { folds, apply, sync }
+
+/** Wire `button`, the page's one EXPAND ALL / COLLAPSE ALL (above), over
+ *  `folds()` — the page's folds, sub-folds included: "Expand all" while
+ *  any is closed, else "Collapse all". A fold is a <details>, or anything
+ *  with an `open` to read and set (a page that folds by class — page-nav
+ *  .js's sections, a plan page's sub-headings, a stats table's bars —
+ *  hands such a stand-in, and calls `sync` after its own toggles). Always
+ *  shown (user decision 2026-12-07: "Expand all pill should be there all
+ *  the time"): while the page has no folds — Sourcing under ✏ Edit, a
+ *  filter showing nothing, a stats table flattened — it stays in its
+ *  place, greyed. Each fold's own toggle event fires as it changes, so a
+ *  page that remembers its folds remembers these too. Returns `sync`:
  *  call it after the page redraws its folds. */
 //
 // `apply(open)`, when given, does the opening and shutting instead — for
 // a page that remembers its folds by click (the Master Plan's Projects
 // page, whose Archive is drawn later and follows the last press).
 export function wireFoldAll(button, folds, { apply = null } = {}) {
-  const sync = () => {
-    const all = folds();
+  // Wired once: a second call (a page that redraws and mounts again)
+  // hands the button its new `folds` and gets the same `sync`, rather
+  // than a second click handler that would put every fold straight back.
+  const had = wiredFoldAll.get(button);
+  if (had) {
+    Object.assign(had, { folds, apply });
+    return had.sync;
+  }
+  const w = { folds, apply };
+  w.sync = () => {
+    const all = w.folds();
     button.hidden = false;
     button.disabled = !all.length;
     button.title = all.length ? '' : 'Nothing to fold here';
@@ -100,14 +195,25 @@ export function wireFoldAll(button, folds, { apply = null } = {}) {
       ? 'expandAll' : 'collapseAll');
   };
   button.addEventListener('click', () => {
-    const open = folds().some((d) => !d.open);
-    if (apply) apply(open);
-    else for (const d of folds()) d.open = open;
-    sync();
+    const open = w.folds().some((d) => !d.open);
+    if (w.apply) w.apply(open);
+    else for (const d of w.folds()) d.open = open;
+    w.sync();
   });
   // A fold opened or closed by hand changes which word is right.
-  document.addEventListener('toggle', sync, true);
-  return sync;
+  document.addEventListener('toggle', w.sync, true);
+  // A button first drawn where it cannot be measured — in a tab not on
+  // screen (a plan page's Links) — takes its steady width when it shows.
+  if (typeof ResizeObserver === 'function') {
+    const seen = new ResizeObserver(() => {
+      if (!button.getBoundingClientRect().width) return;
+      seen.disconnect();
+      w.sync();
+    });
+    seen.observe(button);
+  }
+  wiredFoldAll.set(button, w);
+  return w.sync;
 }
 
 /** STEADY WIDTH (user decisions 2026-12-07: "expand all and collapse

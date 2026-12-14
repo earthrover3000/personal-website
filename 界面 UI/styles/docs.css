@@ -86,11 +86,12 @@ h2.section-title[data-count]::after,
   content: " (" attr(data-count) ")";
   letter-spacing: normal; font-weight: normal;
 }
-/* ONE EXPAND ALL (user decisions 2026-12-13: it goes inside the Contents
-   box): where a page shows the plan pages' Contents box (plan-sections.js),
-   its Expand all is the box's, and the controls row's own button gives way.
-   Without a box it stays in the row, there all the time (user decision
-   2026-12-07, controls.js `wireFoldAll`). */
+/* ONE EXPAND ALL (controls.js, THE EXPAND ALL BUTTON; user decisions
+   2026-12-13: it goes inside the Contents box, 2026-12-14: one button on
+   every page that folds): where a page shows the plan pages' Contents box
+   (plan-sections.js), the button is in the box's corner, and the controls
+   row's own #fold-all gives way. Without a box it stays in the row, there
+   all the time (user decision 2026-12-07, controls.js `wireFoldAll`). */
 body:has(.plan-contents:not([hidden])) #fold-all { display: none; }
 /* Per-stage totals on the filter chips — the whole page, not the filtered
    view (see updateCounts). The chip's own colour carries; the number drops

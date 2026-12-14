@@ -120,6 +120,7 @@
   ]).then(([d, e, c]) => {
     DragOrder = d; EditMode = e; Controls = c;
     c.paintControls();      // the controls row's [data-control] buttons
+    wireFoldAllButton();    // and Expand all, in the Contents' corner
   }).catch((err) => console.error('plan-chrome.js: shelf modules', err));
   // "➕ Add item", as controls.js says it (before it loads: the bare words,
   // and painted as soon as it does).
@@ -1588,6 +1589,7 @@
       }
       refold(box);
     });
+    syncFoldAll();
   }
 
   document.addEventListener('click', e => {
@@ -1604,7 +1606,55 @@
     }
     head.toggleAttribute('data-folded');
     refold(head.parentElement);
+    syncFoldAll();
   }, true);
+
+  // ---- Expand all ----
+  // THE PAGE'S ONE EXPAND ALL (controls.js, THE EXPAND ALL BUTTON; user
+  // decision 2026-12-14), in the Contents' corner (user decision
+  // 2026-12-13; plan_page `TOC_FOLD_BUTTON`): it opens or shuts every fold
+  // in its tab — the sections, their sub-headings, and the Contents' own
+  // sub-lists. The Plan tab's is in the page's markup; the Links tab
+  // draws its own (plan-links.js) and hands it here. Until that day the
+  // corner held a grey word of the plan pages' own (`tocToggleAll`,
+  // below, kept for a page drawn before), which opened the Contents'
+  // sub-lists and nothing on the page — on a plan with no sub-pages,
+  // nothing at all. A sub-heading folds by `data-folded` (above), so it
+  // is handed as a stand-in with an `open` to read and set; its chevron's
+  // click resyncs the buttons.
+  const foldAllSyncs = new Set();
+  const syncFoldAll = () => foldAllSyncs.forEach(sync => sync());
+  function tabFolds(root) {
+    const out = [...root.querySelectorAll(
+      'details.section-collapse, .toc details')];
+    root.querySelectorAll('.section-collapse > :is(h3, h4, h5, h6)')
+      .forEach(h => {
+        if (!h.querySelector(':scope > .section-chevron')) return;
+        out.push({
+          get open() { return !h.hasAttribute('data-folded'); },
+          set open(v) {
+            h.toggleAttribute('data-folded', !v);
+            refold(h.parentElement);
+          },
+        });
+      });
+    return out;
+  }
+  // Wire `btn` over the folds under `root` (a tab's panel); before the
+  // shelf's controls.js is in, it waits for it.
+  const waitingFoldAll = [];
+  function wireTocFoldAll(btn, root) {
+    if (!Controls) { waitingFoldAll.push([btn, root]); return; }
+    const sync = Controls.wireFoldAll(btn, () => tabFolds(root));
+    foldAllSyncs.add(sync);
+    sync();
+  }
+  function wireFoldAllButton() {
+    const plan = document.getElementById('plan-panel') || document;
+    const btn = plan.querySelector('.toc-header .fold-all');
+    if (btn) wireTocFoldAll(btn, plan);
+    waitingFoldAll.splice(0).forEach(([b, root]) => wireTocFoldAll(b, root));
+  }
 
   // Find-in-page found a match in a fold: unfold every heading above it.
   document.addEventListener('beforematch', e => {
@@ -1619,6 +1669,7 @@
       if (lv && lv < below) { p.removeAttribute('data-folded'); below = lv; }
     }
     refold(el.parentElement);
+    syncFoldAll();
   });
 
   // ---- TOC search + toggle ----
@@ -1639,6 +1690,9 @@
     }
   }
 
+  // The Contents' own grey word, before every page's one Expand all took
+  // its place (above, 2026-12-14): only a page drawn before that day — or
+  // the website's test page — still calls it.
   function tocToggleAll() {
     const details = document.querySelectorAll('.toc details');
     const anyClosed = Array.from(details).some(d => !d.open);
@@ -1691,6 +1745,7 @@
     configure, setLegend, legend, setVersionOrder, versionOrder, versionColor,
     activeFilter, beginExtract, extractWarnings, carryForwardUnrendered,
     selectedRow, clearSelection, sectionCollapse, addHeadingFolds, markEmpty,
+    wireTocFoldAll,
     styleVersionEl, buildTocOl, slugify, appendAddRow, escHtml,
     appendLinkedText, renumberLis, updateCounts, setLiNum, isEditing, sortList,
     toggleStatus, legendRows, buildLegend, buildFilterBar,

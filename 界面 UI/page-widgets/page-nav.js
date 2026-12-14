@@ -10,8 +10,9 @@
 //     - Collapses every section by default (site convention, user decision
 //       2026-08-15: any page with a Contents nav starts with its sections
 //       closed; this file is the SSOT for that behaviour). The h2 headings
-//       become toggles, TOC links / URL hashes expand their target, and a
-//       Expand-all button sits in the TOC header. Collapsing is done by
+//       become toggles, TOC links / URL hashes expand their target, and
+//       the page's one Expand all (controls.js, THE EXPAND ALL BUTTON)
+//       sits in the TOC header. Collapsing is done by
 //       classing each element BETWEEN h2s (never re-parenting — pages
 //       style via `.container > ul` etc. and a wrapper div would orphan
 //       them) with height:0/overflow:hidden/visibility:hidden rather than
@@ -41,6 +42,10 @@
     return;
   }
   var slugify = window.Slug.address;
+  // This file's own address, for the shelf modules beside it (controls.js);
+  // empty where it is inlined, which only index pages do — and an index
+  // page builds no Contents.
+  var HERE = document.currentScript ? document.currentScript.src : '';
 
   // ---- Collapsed-by-default sections --------------------------------
   // Styles are injected here (not base.css) so the whole convention —
@@ -214,29 +219,40 @@
     // ---- Collapse sections by default -------------------------------
     injectCollapseStyles();
 
-    // Expand-all / Collapse-all in the TOC header (styles for
-    // .toc-controls/.toc-toggle-btn already live in base.css). Pre-placed
-    // TOC markup may lack a header; skip the button there.
+    // EXPAND ALL in the TOC header: the page's one button (controls.js, THE
+    // EXPAND ALL BUTTON; user decision 2026-12-14) — its words, its look
+    // and what it does are the shelf's, taken up once the module is in.
+    // Drawn now, as index_page FOLD_BUTTON's markup, so the header does
+    // not move when it is. Pre-placed TOC markup may lack a header; skip
+    // the button there.
     var headerEl = toc.querySelector('.toc-header');
-    var allBtn = null;
-    function syncAllBtn() {
-      if (!allBtn) return;
-      var anyCollapsed = false;
-      h2s.forEach(function (h) { if (isCollapsed(h)) anyCollapsed = true; });
-      allBtn.textContent = anyCollapsed ? 'Expand all' : 'Collapse all';
-    }
-    if (headerEl && !headerEl.querySelector('.toc-toggle-btn')) {
+    var syncAll = function () {};
+    function syncAllBtn() { syncAll(); }
+    if (headerEl && !headerEl.querySelector('.fold-all') && HERE) {
       var controls = document.createElement('div');
       controls.className = 'toc-controls';
-      allBtn = document.createElement('button');
+      var allBtn = document.createElement('button');
       allBtn.type = 'button';
-      allBtn.className = 'toc-toggle-btn';
+      allBtn.className = 'button fold-all';
+      allBtn.setAttribute('data-control', 'expandAll');
+      allBtn.textContent = 'Expand all';
       controls.appendChild(allBtn);
       headerEl.appendChild(controls);
-      allBtn.addEventListener('click', function () {
-        var expand = allBtn.textContent === 'Expand all';
-        h2s.forEach(function (h) { setCollapsed(h, !expand); });
-        syncAllBtn();
+      // A section, as the shelf's button reads and sets a fold.
+      var folds = function () {
+        return Array.prototype.map.call(h2s, function (h) {
+          return {
+            get open() { return !isCollapsed(h); },
+            set open(v) { setCollapsed(h, !v); }
+          };
+        });
+      };
+      import(new URL('controls.js', HERE).href).then(function (C) {
+        syncAll = C.wireFoldAll(allBtn, folds);
+        syncAll();
+      }).catch(function (e) {
+        allBtn.hidden = true;
+        console.error('page-nav.js: controls.js', e);
       });
     }
 

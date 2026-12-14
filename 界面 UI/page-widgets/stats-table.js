@@ -128,25 +128,18 @@ whenSettled(function () {
   // section object and survives sorting (classes ride with the row
   // elements); it SUSPENDS while the table is flattened (group toggle off —
   // the bars are hidden, every row shows) and restores on re-grouping.
-  // The expand/collapse-all button is injected here so every stats page
-  // gets it without templating changes: into the .group-toggle row when one
-  // exists, else into a fresh row above the table. Not at all on a table
-  // with no sections (Workshop Stats' Parts): nothing there folds.
-  // A page may draw the button itself, from the first paint (the
-  // outline, source_stats.outline): take that one up.
-  const drawn = document.querySelector('.fold-all');
-  const foldBtn = drawn || document.createElement('button');
-  foldBtn.type = 'button';
-  foldBtn.className = 'fold-all';
-  if (sections.length && !drawn) {
-    let host = document.querySelector('.group-toggle');
-    if (!host) {
-      host = document.createElement('div');
-      host.className = 'group-toggle';
-      table.parentNode.insertBefore(host, table);
-    }
-    host.appendChild(foldBtn);
-  }
+  // EXPAND ALL is every page's one button (controls.js, THE EXPAND ALL
+  // BUTTON; user decision 2026-12-14), its words and its wiring the shelf's.
+  // A page may draw it itself, from the first paint (the outline,
+  // source_stats.outline): take that one up. Else it is made here, so every
+  // stats page gets it without templating changes: into the .group-toggle
+  // row when one exists, else into a fresh row above the table. Not at all
+  // on a table with no sections (Workshop Stats' Parts): nothing there
+  // folds. While the table is flattened nothing folds either, and the
+  // button stays in its place, greyed (user decision 2026-12-07: "there
+  // all the time"); it was hidden until 2026-12-14.
+  const drawn = document.querySelector('.group-toggle > .fold-all');
+  let syncFoldAll = () => {};
 
   function applyFolds() {
     const grouped = !groupToggle || groupToggle.checked;
@@ -154,11 +147,7 @@ whenSettled(function () {
       s.bar.classList.toggle('collapsed', s.collapsed);
       for (const r of s.rows) r.classList.toggle('fold-hidden', grouped && s.collapsed);
     }
-    const anyCollapsed = sections.some(s => s.collapsed);
-    foldBtn.textContent = anyCollapsed ? 'Expand all' : 'Collapse all';
-    // Folding is meaningless while flattened — hide the button with the bars.
-    // Hidden, not removed: its place stays, so nothing beside it moves.
-    foldBtn.style.visibility = grouped ? '' : 'hidden';
+    syncFoldAll();
   }
 
   sections.forEach(s => {
@@ -168,11 +157,31 @@ whenSettled(function () {
     });
   });
 
-  foldBtn.addEventListener('click', () => {
-    const target = !sections.some(s => s.collapsed);
-    sections.forEach(s => { s.collapsed = target; });
-    applyFolds();
-  });
+  // A section as the shelf's button reads a fold: open, or not. None
+  // while flattened.
+  const folds = () => ((!groupToggle || groupToggle.checked)
+    ? sections.map(s => ({ get open() { return !s.collapsed; } })) : []);
+  if (sections.length) {
+    import('./controls.js').then((C) => {
+      let btn = drawn;
+      if (!btn) {
+        btn = C.foldAllButton();
+        btn.classList.add('small');
+        let host = document.querySelector('.group-toggle');
+        if (!host) {
+          host = document.createElement('div');
+          host.className = 'group-toggle';
+          table.parentNode.insertBefore(host, table);
+        }
+        host.appendChild(btn);
+      }
+      syncFoldAll = C.wireFoldAll(btn, folds, { apply: (open) => {
+        sections.forEach(s => { s.collapsed = !open; });
+        applyFolds();
+      } });
+      syncFoldAll();
+    }).catch((e) => console.error('stats-table.js: controls.js', e));
+  }
 
   function cellText(td) {
     if (!td.querySelector('.cell-sub')) return td.textContent.trim();

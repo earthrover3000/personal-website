@@ -22,7 +22,7 @@
 // (.container.split, #pane) and email.css's card (.mail).
 
 import { esc, copyText } from './email-box.js';
-import { EMPTY_HINT, label } from './controls.js';
+import { EMPTY_HINT, label, mountFoldAll } from './controls.js';
 import { confirmInline } from './edit-mode.js';
 import { dragHandle, dragOrder } from './drag-order.js';
 
@@ -88,6 +88,15 @@ document.addEventListener('click', (e) => {
   const d = btn.parentElement.nextElementSibling;
   if (d && d.matches('details.section-collapse')) d.open = !d.open;
 });
+
+// EXPAND ALL over a split page's folds — both levels, in its list and its
+// card — is the page's one button (controls.js, THE EXPAND ALL BUTTON;
+// user decision 2026-12-14), in its controls line (index_page
+// FOLD_BUTTON). `listFolds` is what it opens; `mountListFoldAll()` wires
+// it, once, and returns its `sync` for after a redraw.
+export const listFolds = () => [...document.querySelectorAll(
+  `${FOLDS} details`)];
+export const mountListFoldAll = () => mountFoldAll(listFolds);
 
 // ---- the archived switch ---------------------------------------------------
 // ONE SWITCH (user decisions 2026-11-24): the shelf's pill (base.css

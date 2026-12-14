@@ -19,13 +19,15 @@
 //   - THE CONTENTS BOX (`mountContents`): on a page with two or more
 //     sections, the plan pages' Search and Contents above the first one —
 //     every section with its number and "(n)", the page's total on
-//     "Contents", and Expand all in the box's header, which opens or shuts
-//     every section (a page's own Collapse all in the controls row goes:
-//     this is where it lives now). Search narrows the Contents, as on a
-//     plan page.
+//     "Contents", and the page's one Expand all (controls.js, THE EXPAND
+//     ALL BUTTON) in the box's corner, opening or shutting every section.
+//     With fewer sections the box hides and the button stands in the
+//     controls line: the page's own `#fold-all` where it draws one, else
+//     this box's, moved there (`homeFoldAll`). Search narrows the
+//     Contents, as on a plan page.
 //
 // THE LOOK IS THE PLAN PAGES' OWN STYLESHEETS', never this file's: base.css
-// (.filter, .toc, .toc-header, .toc-toggle-btn) and docs.css (headings,
+// (.filter, .toc, .toc-header, the button) and docs.css (headings,
 // counts, cards). plan-chrome.js draws the plan pages' own Contents from
 // their plan model (nested, lettered); this one reads a drawn page's
 // headings. Same markup, so the two read as one.
@@ -57,8 +59,9 @@
 //   included, where its own button opened them all) and `label` (a
 //   heading's Contents line, text or nodes).
 
-import { CHEVRON, CONTROLS, EMPTY_HINT, chevron, emptyHint, foldBox,
-         rememberFolds, syncChevrons, wireChevrons } from './controls.js';
+import { CHEVRON, EMPTY_HINT, boxFoldAll, chevron, emptyHint, foldAllButton,
+         foldBox, homeFoldAll, rememberFolds, syncChevrons, wireChevrons,
+         wireFoldAll } from './controls.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -159,7 +162,7 @@ const foldOf = (h2) => {
   return null;
 };
 
-const boxes = new WeakMap();     // root -> {box, search, list, toggle}
+const boxes = new WeakMap();     // root -> {box, search, list, button, …}
 
 function makeBox(root, before, opts) {
   const box = document.createElement('div');
@@ -177,10 +180,10 @@ function makeBox(root, before, opts) {
   h.textContent = 'Contents';
   const ctl = document.createElement('div');
   ctl.className = 'toc-controls';
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.className = 'toc-toggle-btn';
-  ctl.append(toggle);
+  // EXPAND ALL, the page's one (controls.js): it opens every section, or
+  // — when all are open — shuts them.
+  const button = foldAllButton();
+  ctl.append(button);
   header.append(h, ctl);
   const list = document.createElement('ol');
   nav.append(header, list);
@@ -189,21 +192,7 @@ function makeBox(root, before, opts) {
 
   const folds = () => (opts.folds ? opts.folds()
     : headsOf(root, opts.heads).map(foldOf).filter(Boolean));
-  // The words without their emoji, as the plan pages' Contents says them
-  // (a link-like word in the box's corner, not a button in the row).
-  const sync = () => {
-    toggle.textContent = folds().some((d) => !d.open)
-      ? CONTROLS.expandAll.text : CONTROLS.collapseAll.text;
-  };
-  // EXPAND ALL opens every section, or — when all are open — shuts them.
-  toggle.addEventListener('click', () => {
-    const open = folds().some((d) => !d.open);
-    for (const d of folds()) d.open = open;
-    sync();
-  });
-  document.addEventListener('toggle', (e) => {
-    if (e.target.matches && e.target.matches(FOLD)) sync();
-  }, true);
+  const sync = wireFoldAll(button, folds);
   // SEARCH narrows the Contents, as on a plan page.
   const narrow = () => {
     const q = search.value.trim().toLowerCase();
@@ -225,8 +214,8 @@ function makeBox(root, before, opts) {
   });
   window.addEventListener('hashchange', () => openFor(
     decodeURIComponent(location.hash.slice(1))));
-  const state = { box, search, list, h, sync, narrow, openFor, opts,
-                  first: true };
+  const state = { box, search, list, h, ctl, button, sync, narrow, openFor,
+                  opts, first: true };
   boxes.set(root, state);
   return state;
 }
@@ -246,6 +235,11 @@ export function mountContents(root, { before = null, heads = null,
     || makeBox(root, before, { heads, folds, label });
   const hs = headsOf(root, st.opts.heads);
   st.box.hidden = hs.length < 2;
+  // THE BUTTON'S PLACE: the box's corner while it shows; else the controls
+  // line — where the page keeps its own #fold-all (wired by the page, and
+  // shown by docs.css once the box hides) this one waits in the box.
+  if (!st.box.hidden) boxFoldAll(st.button, st.ctl);
+  else if (!document.getElementById('fold-all')) homeFoldAll(st.button);
   st.list.replaceChildren(...hs.map((h2, i) => {
     const li = document.createElement('li');
     const a = document.createElement('a');
