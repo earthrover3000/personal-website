@@ -20,6 +20,10 @@
 // day_cut's: the one import. Every place that ships this module ships
 // day_cut beside it, at the same relative path.
 import { DAY_CUT, dayOf } from "../day_cut/day-cut.js";
+// The real solstice instants (Meeus), for the season calendar's ☀️.
+import { solarEventMs } from "./solar.js";
+
+export { solarEventMs };
 
 /** Milliseconds in one calendar day (UTC day grid). Mirrors lib/edges.DAY_MS. */
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -322,6 +326,196 @@ export function currentBlocksWindow(ctx) {
   const blocks = currentBlocks(ctx);
   if (blocks.length === 0) return null;
   return { startMs: blocks[0].startMs, endMs: blocks[blocks.length - 1].endMs };
+}
+
+// ─── The season calendar and the year rules (user decisions 2026-12-15) ──
+// ONE group of four dates a year, the same for every city and every graph:
+//   ❄️ winter — the atlas's December solstice (a whole year-fraction)
+//   🌱 spring — the European spring clock change, the last Sunday of March
+//   ☀️ summer — the real June solstice (Meeus, solar.js), as the atlas's
+//               dated half-years (its epochs) have it
+//   🍂 autumn — the European autumn clock change, the last Sunday of October
+// The season buttons of every seasonal curve jump between them, the years
+// below start on its solstices, and the Half-year switches on its clock
+// changes. Until that day the Almanac had two groups — Sunset's earliest /
+// latest sunsets with the clock changes, Temperature's and Pulse's
+// ephemeris solstices with the equinoxes — and the year rules a third.
+// The clock changes are the European dates for every city, Shanghai's too
+// (user decision): the calendar is the atlas's, not the city's.
+//
+// ❄️ is `originMs` plus a whole number of tropical years — the atlas's
+// year-fraction rule (lib/time/yearWindow), so the December year here IS the
+// Clock ring's `year=` window — and matches the real December solstice's day
+// in every year 1992–2042. ☀️ cannot be the half fraction: the orbit is not
+// a circle, and k + ½ lands a day after the real June solstice in 43 of 50
+// years. Each is dated by the UTC day HOLDING the instant. A SOUTHERN origin
+// (whole fractions in June) swaps the names: its whole fraction is still
+// its winter, the real December solstice its summer, the March change its
+// autumn.
+
+/** The atlas's tropical year, in days (its lib/time/time.ts DAYS_PER_YEAR,
+ *  age_origin's too — a test in the atlas holds the two equal). */
+export const DAYS_PER_YEAR = 365.24219;
+const MS_PER_YEAR = DAYS_PER_YEAR * MS_PER_DAY;
+const dayFloor = (ms) => Math.floor(ms / MS_PER_DAY) * MS_PER_DAY;
+
+/** The UTC day holding year-fraction `f` (whole: the origin's solstice). */
+export const fractionDayMs = (f, originMs) => dayFloor(originMs + f * MS_PER_YEAR);
+
+const lastSundayUtc = (year, monthIdx) => {
+  const last = new Date(Date.UTC(year, monthIdx + 1, 0));
+  return last.getTime() - last.getUTCDay() * MS_PER_DAY;
+};
+
+/** Is the origin's own solstice the December one? */
+const originIsNorthern = (originMs) => new Date(originMs).getUTCMonth() === 11;
+
+/** Every season date from `startMs` to `endMs` (UTC days, both included),
+ *  oldest first: `{ dayMs, kind }` with kind winter | spring | summer |
+ *  autumn — the four above. */
+export function seasonDatesInRange(startMs, endMs, originMs) {
+  const north = originIsNorthern(originMs);
+  const out = [];
+  const y0 = new Date(startMs).getUTCFullYear() - 1;
+  const y1 = new Date(endMs).getUTCFullYear() + 1;
+  for (let y = y0; y <= y1; y++) {
+    out.push({ dayMs: lastSundayUtc(y, 2), kind: north ? "spring" : "autumn" });
+    out.push({ dayMs: lastSundayUtc(y, 9), kind: north ? "autumn" : "spring" });
+  }
+  const f0 = Math.floor((startMs - originMs) / MS_PER_YEAR) - 1;
+  const f1 = Math.ceil((endMs - originMs) / MS_PER_YEAR) + 1;
+  for (let f = f0; f <= f1; f++) {
+    out.push({ dayMs: fractionDayMs(f, originMs), kind: "winter" });
+  }
+  const other = north ? "juneSolstice" : "decemberSolstice";
+  for (let y = y0; y <= y1; y++) {
+    out.push({ dayMs: dayFloor(solarEventMs(y, other)), kind: "summer" });
+  }
+  return out.filter((e) => e.dayMs >= startMs && e.dayMs <= endMs)
+    .sort((a, b) => a.dayMs - b.dayMs);
+}
+
+/** What each season date is, in words, for tooltips. */
+export function seasonDateName(kind, originMs) {
+  const north = originIsNorthern(originMs);
+  switch (kind) {
+    case "winter": return north ? "December solstice" : "June solstice";
+    case "summer": return north ? "June solstice" : "December solstice";
+    case "spring": return north ? "European spring clock change"
+      : "European autumn clock change";
+    default: return north ? "European autumn clock change"
+      : "European spring clock change";
+  }
+}
+
+// ── The year rules ─────────────────────────────────────────────────────
+// Five ways to place a year around a day (each a span [startMs, endMs) of
+// UTC days, `index` what the arrows step):
+//   december     — winter solstice to winter solstice: the solstice year
+//                  holding the day. Steps a year.
+//   halfYear     — a year from a solstice, December or June, by the
+//                  season: from 🌱 to 🍂 the year from the December
+//                  solstice before, from 🍂 to 🌱 the year from the June
+//                  solstice before — today never near an edge.
+//   solsticeBack — ending at the next solstice, December or June, after
+//                  the day, reaching back a year: mostly past, today
+//                  always in the second half. Steps half a year.
+//   blockForward — from the start of the block BEFORE the day's, a year
+//                  long: mostly future. Steps a block.
+//   blockBack    — ending at the end of the block AFTER the day's,
+//                  reaching back a year: mostly past. Steps a block.
+// Each graph has ONE rule, no setting (user decisions 2026-12-15): every
+// Sunset and Temperature chart (the Almanac's, the Dashboard's) is
+// Half-year; the stats charts and Pulse are Solstice back. December, Block
+// forward and Block back are offered by no graph today; they stay so a
+// graph can take one up.
+export const YEAR_RULES = ["december", "halfYear", "solsticeBack",
+  "blockForward", "blockBack"];
+
+/** Days in a block year: the tropical year on the whole-day grid. */
+export const BLOCK_YEAR_DAYS = Math.round(DAYS_PER_YEAR);
+const BLOCK_YEAR_MS = BLOCK_YEAR_DAYS * MS_PER_DAY;
+
+/** December year number `k` (year-fraction k → k + 1). */
+export function decemberYearAt(k, originMs) {
+  return { index: k, startMs: fractionDayMs(k, originMs),
+           endMs: fractionDayMs(k + 1, originMs) };
+}
+
+/** The December year holding the day `dayMs` (a UTC midnight): a solstice
+ *  on the day itself opens it. */
+export const decemberYear = (dayMs, originMs) => decemberYearAt(
+  Math.floor((dayMs + MS_PER_DAY - 1 - originMs) / MS_PER_YEAR), originMs);
+
+/** The Half-year for the day `dayMs`: the year from the solstice before
+ *  the last clock change on or before the day, to the same solstice a year
+ *  on. `index` is the start's UTC day, a stable name for the span. */
+export function halfYear(dayMs, originMs) {
+  const back = seasonDatesInRange(dayMs - 2 * BLOCK_YEAR_MS, dayMs, originMs)
+    .reverse();
+  const change = back.find((e) => e.kind === "spring" || e.kind === "autumn");
+  const start = back.find((e) => (e.kind === "winter" || e.kind === "summer")
+    && (!change || e.dayMs <= change.dayMs));
+  if (!start) return decemberYear(dayMs, originMs);
+  const next = seasonDatesInRange(start.dayMs + MS_PER_DAY,
+    start.dayMs + BLOCK_YEAR_MS + 3 * MS_PER_DAY, originMs)
+    .find((e) => e.kind === start.kind);
+  return { index: start.dayMs, startMs: start.dayMs,
+           endMs: next ? next.dayMs : start.dayMs + BLOCK_YEAR_MS };
+}
+
+/** The solstices — ❄️ and ☀️ days, oldest first — in [startMs, endMs]. */
+export const solsticeDaysInRange = (startMs, endMs, originMs) =>
+  seasonDatesInRange(startMs, endMs, originMs)
+    .filter((e) => e.kind === "winter" || e.kind === "summer");
+
+/** The Solstice-back year ending on the solstice day `endDayMs`: from the
+ *  same solstice a year before. `index` is the end's day. */
+export function solsticeBackAt(endDayMs, originMs) {
+  const back = solsticeDaysInRange(endDayMs - BLOCK_YEAR_MS - 3 * MS_PER_DAY,
+    endDayMs - MS_PER_DAY, originMs);
+  const start = back.length >= 2 ? back[back.length - 2].dayMs
+    : endDayMs - BLOCK_YEAR_MS;
+  return { index: endDayMs, startMs: start, endMs: endDayMs };
+}
+
+/** The Solstice-back year for the day `dayMs`: ending at the first
+ *  solstice after it (a solstice on the day itself starts the next). */
+export function solsticeBack(dayMs, originMs) {
+  const next = solsticeDaysInRange(dayMs + MS_PER_DAY,
+    dayMs + BLOCK_YEAR_MS, originMs)[0];
+  return solsticeBackAt(next.dayMs, originMs);
+}
+
+/** The Block-forward year whose first block is block `n`. */
+export function blockForwardAt(n, ctx) {
+  const startMs = blockToMs(n, ctx);
+  return { index: n, startMs, endMs: startMs + BLOCK_YEAR_MS };
+}
+
+/** The Block-forward year for the day `ms`: from the block before its. */
+export const blockForward = (ms, ctx) =>
+  blockForwardAt(msToBlock(ms, ctx) - 1, ctx);
+
+/** The Block-back year whose last block is block `n`. */
+export function blockBackAt(n, ctx) {
+  const endMs = blockToMs(n + 1, ctx);
+  return { index: n, startMs: endMs - BLOCK_YEAR_MS, endMs };
+}
+
+/** The Block-back year for the day `ms`: to the end of the block after
+ *  its. */
+export const blockBack = (ms, ctx) => blockBackAt(msToBlock(ms, ctx) + 1, ctx);
+
+/** The span `rule` places around `dayMs` — the one call a graph makes. */
+export function yearFor(rule, dayMs, ctx, originMs) {
+  switch (rule) {
+    case "halfYear": return halfYear(dayMs, originMs);
+    case "solsticeBack": return solsticeBack(dayMs, originMs);
+    case "blockForward": return blockForward(dayMs, ctx);
+    case "blockBack": return blockBack(dayMs, ctx);
+    default: return decemberYear(dayMs, originMs);
+  }
 }
 
 // ─── Boundary marks in a range (ms-based; ported from lib/marks.ts) ──────

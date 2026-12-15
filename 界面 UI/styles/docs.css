@@ -253,6 +253,14 @@ li.hidden { display: none; }
 .cols > .numeric { text-align: right; font-variant-numeric: tabular-nums; }
 li.cols-head::before { content: none; }
 li.cols-head .cols { color: var(--muted); font-size: 0.8rem; }
+/* THE CAPTIONS START WHERE THE TEXT DOES (user decision 2026-12-15):
+   over numbered rows the captions' row keeps an unseen number in the
+   number's place, so its first caption sits over the first column and
+   not under the numbers. */
+section ul:has(> li[data-entry] > .num) > li.cols-head[data-entry]::before {
+  content: "0."; visibility: hidden; grid-area: 1 / 1; order: 0;
+  margin-right: 0.4rem; font-size: 0.85em;
+  font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) {
   .cols { grid-template-columns: var(--cols-phone, minmax(0, 1fr) auto); }
   .cols > :first-child { grid-column: 1 / -1; }

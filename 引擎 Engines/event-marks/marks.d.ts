@@ -170,3 +170,37 @@ export declare function lastWholeBlockWithin(limitMs: number, ctx: BlockContext)
   { index: number; startMs: number; endMs: number } | null;
 /** Days from pastMs to todayMs counting both ends; at least 1. */
 export declare function elapsedDaysInclusive(pastMs: number, todayMs: number): number;
+
+/** The season calendar and the four year rules (user decisions
+ *  2026-12-15) — see marks.js. */
+export type SeasonKind = "winter" | "spring" | "summer" | "autumn";
+export type SeasonDate = { dayMs: number; kind: SeasonKind };
+export type YearRule = "december" | "halfYear" | "solsticeBack"
+  | "blockForward" | "blockBack";
+/** A year: [startMs, endMs), UTC midnights; `index` what the arrows step. */
+export type YearSpan = { index: number; startMs: number; endMs: number };
+export declare const DAYS_PER_YEAR: number;
+export declare const BLOCK_YEAR_DAYS: number;
+export declare const YEAR_RULES: readonly YearRule[];
+export declare function fractionDayMs(f: number, originMs: number): number;
+export declare function seasonDatesInRange(startMs: number, endMs: number,
+  originMs: number): SeasonDate[];
+export declare function seasonDateName(kind: SeasonKind, originMs: number): string;
+export declare function decemberYearAt(k: number, originMs: number): YearSpan;
+export declare function decemberYear(dayMs: number, originMs: number): YearSpan;
+export declare function halfYear(dayMs: number, originMs: number): YearSpan;
+export declare function solsticeDaysInRange(startMs: number, endMs: number,
+  originMs: number): SeasonDate[];
+export declare function solsticeBackAt(endDayMs: number, originMs: number): YearSpan;
+export declare function solsticeBack(dayMs: number, originMs: number): YearSpan;
+export declare function blockForwardAt(n: number, ctx: BlockContext): YearSpan;
+export declare function blockForward(ms: number, ctx: BlockContext): YearSpan;
+export declare function blockBackAt(n: number, ctx: BlockContext): YearSpan;
+export declare function blockBack(ms: number, ctx: BlockContext): YearSpan;
+export declare function yearFor(rule: YearRule, dayMs: number,
+  ctx: BlockContext, originMs: number): YearSpan;
+/** A solar season event's name (Meeus, solar.js). */
+export type SolarEvent = "marchEquinox" | "juneSolstice" | "septemberEquinox"
+  | "decemberSolstice";
+/** Its UTC instant in ms, in calendar year `year` (memoised). */
+export declare function solarEventMs(year: number, event: SolarEvent): number;
