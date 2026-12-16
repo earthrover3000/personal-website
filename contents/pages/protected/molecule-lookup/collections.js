@@ -705,7 +705,7 @@ var COLLECTIONS = [
     "items": [
      [
       "L-glutamic acid",
-      "Glutamate: MSG, Miso, Fish sauce"
+      "Glutamate: MSG, Miso, Fish sauce, Yeast extract"
      ],
      [
       "monosodium glutamate",
