@@ -7,8 +7,21 @@
    base.css's, as on every page. This file holds only what the Hub does
    differently.
 
-   Nothing, today. Its one rule — a scrollbar strip on BOTH sides, so the
-   column sat in the same place on every part, scrolling or not — moved
-   into base.css on 2026-10-21 (user decision: every page alike), which
-   is where to look for it. The file stays linked, the place for the next
-   thing the Hub does differently. */
+   Its first rule — a scrollbar strip on BOTH sides, so the column sat
+   in the same place on every part, scrolling or not — moved into
+   base.css on 2026-10-21 (user decision: every page alike), which is
+   where to look for it. */
+
+/* THE SAME SIDES IN ANY ORIENTATION (user decision 2026-12-16: "the
+   space to the left and right of the day strips should be the same
+   regardless of landscape or portrait"). base.css shrinks a page's side
+   padding towards 1rem before its column loses width — right for
+   reading, wrong for a wall display: the tablet stood 40px in from each
+   edge in landscape and 16px in portrait. The Hub instead keeps a fixed
+   2rem each side and its column fills the width between, no 880px cap.
+   Every Hub page links this file, the outer page too (whose heads'
+   first paint reads --edge-x). */
+:root {
+  --column: 100%;
+  --edge-x: 2rem;
+}
