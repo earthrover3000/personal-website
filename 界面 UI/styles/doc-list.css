@@ -45,6 +45,16 @@
 .row .doc-list li.on > a {
   background: var(--surface);
   box-shadow: inset 2px 0 0 var(--accent); }
+/* a caption that opens its whole group in the card (2026-12-17): a
+   link's colour, and the open row's mark round its words */
+.row .doc-list h3.row-group[data-i] > a { font: inherit;
+  letter-spacing: inherit; color: var(--accent);
+  text-decoration: none; margin-left: -0.5rem; padding: 0.1rem 0.5rem;
+  border-radius: 4px; }
+.row .doc-list h3.row-group[data-i] > a:hover {
+  text-decoration: underline; }
+.row .doc-list h3.row-group.on > a { background: var(--surface);
+  box-shadow: inset 2px 0 0 var(--accent); }
 /* the row's facts at its right end: a name or a date (2026-11-16), a
    word count before it (2026-11-26) */
 .row .doc-list li[data-i] > a { display: flex; align-items: baseline;
@@ -74,6 +84,7 @@ h3.row-group .col-head { margin-left: auto; padding-right: 0.5rem; }
 /* inside the card, the card's small type; headings scale from it */
 .doc-box .self-context { margin-top: 0; font-size: inherit; }
 .doc-box h1 { font-size: 1.25em; margin: 0 0 0.5rem; padding-right: 4rem; }
+.doc-box .doc-tools:has(.doc-edit) + .doc-title,
 .doc-box .doc-tools:has(.doc-edit) + .self-context h1:first-child {
   padding-right: 9rem; }
 /* the box it is edited in, under its buttons: as tall as its text */

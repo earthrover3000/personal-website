@@ -54,8 +54,13 @@ export function fold(title, inside, id) {
 // remembered as left (the page's `rememberFolds`).
 // `aside`, when given, is a column heading at the caption's right end,
 // over what the rows show there (Disclosures' dates, 2026-11-28).
-export function foldGroup(title, rows, aside) {
-  return `<h3 class="row-group">${CHEVRON}${esc(title)}`
+// `i`, when given, makes the caption's words a row of `openOne`'s, item
+// `i`: they open a card for the whole group (Questions' Ready to ask,
+// user decision 2026-12-17). The chevron still folds it.
+export function foldGroup(title, rows, aside, i = null) {
+  return (i === null ? `<h3 class="row-group">${CHEVRON}${esc(title)}`
+    : `<h3 class="row-group" data-i="${i}">${CHEVRON}`
+      + `<a href="#" title="Open them all in one card">${esc(title)}</a>`)
     + (aside ? `<span class="col-head">${esc(aside)}</span>` : '') + '</h3>'
     + `<details class="section-collapse list-fold" data-fold="${esc(title)}"`
     + ` open><summary>${esc(title)}</summary>`
@@ -143,11 +148,13 @@ export function openOne(list, box, items, { key, idOf, draw, after }) {
     box.hidden = !html;
     // wire what the box holds (Thoughts' log is a form)
     if (after && shown !== null) after(items[shown]);
-    list.querySelectorAll('li[data-i]').forEach((li) => li.classList
+    list.querySelectorAll(':is(li, h3)[data-i]').forEach((li) => li.classList
       .toggle('on', li.dataset.i === String(shown)));
   };
   list.addEventListener('click', (ev) => {
-    const li = ev.target.closest('li[data-i]');
+    // a row, or a caption's words (`foldGroup`'s `i`), never its chevron
+    const hit = ev.target.closest('li[data-i], h3[data-i] > a');
+    const li = hit && hit.closest('[data-i]');
     // a file link in the row opens the file, not the row
     if (!li || ev.target.closest('.open[data-open]')) return;
     ev.preventDefault();
@@ -198,8 +205,8 @@ export function docGroups(groups, { archived = null,
                                     showArchived = false } = {}) {
   return groups
     .filter(([g, r]) => r.length || g !== archived || showArchived)
-    .map(([title, r, aside]) => foldGroup(title,
-      r.length ? r.join('') : emptyRow(), aside));
+    .map(([title, r, aside, i]) => foldGroup(title,
+      r.length ? r.join('') : emptyRow(), aside, i));
 }
 
 // ---- the page --------------------------------------------------------------
@@ -209,6 +216,11 @@ export function docGroups(groups, { archived = null,
 // button at its top right for the text, plain, and an Edit button left of
 // it when the page lets this one be edited (`canEdit`). Nothing while
 // closed; "Not found." for a lost file.
+// THE BUTTONS' LINE ALWAYS HOLDS A TITLE (user decision 2026-12-17): a
+// document that doesn't open with its own heading (an invitation, shown
+// without it) gets its name there, or its first words would run under
+// Copy. It stands outside `.self-context`, so Copy never takes it.
+const ownTitle = (x) => /^\s*<h1[\s>]/.test(x.html);
 export function docCard(x, canEdit = false) {
   if (!x) return '';
   return x.found
@@ -217,15 +229,43 @@ export function docCard(x, canEdit = false) {
         + `title="Edit this document">${esc(label('edit'))}</button>` : '')
       + '<button type="button" class="cp doc-copy" title="Copy this '
       + 'document">Copy</button></div>'
+      + (ownTitle(x) ? ''
+        : `<h1 class="doc-title">${x.nameHtml ?? esc(x.name)}</h1>`)
       + `<div class="self-context">${x.html}</div>`
     : p('empty', 'Not found.');
+}
+
+// THE COPIED TEXT KEEPS A LIST'S NUMBERS (user decision 2026-12-17: the
+// access steps pasted without their 1–6). `innerText` leaves out what the
+// browser draws as a marker, so each number is put in as text while it is
+// read and taken out again, all before the page is next painted.
+function plainText(el) {
+  const marks = [];
+  for (const ol of el.querySelectorAll('ol')) {
+    let n = ol.start;
+    for (const li of ol.children) {
+      if (li.tagName !== 'LI') continue;
+      if (li.hasAttribute('value')) n = li.value;
+      if (getComputedStyle(li).listStyleType === 'decimal') {
+        const mark = document.createTextNode(`${n}. `);
+        // in the item's first paragraph, when it is written in paragraphs
+        const at = li.firstElementChild;
+        (at && at.tagName === 'P' ? at : li).prepend(mark);
+        marks.push(mark);
+      }
+      n += 1;
+    }
+  }
+  const text = el.innerText.trim();
+  marks.forEach((m) => m.remove());
+  return text;
 }
 
 export function wireDocCopy(box) {
   box.addEventListener('click', (ev) => {
     const btn = ev.target.closest('.doc-copy');
     if (!btn) return;
-    copyText(box.querySelector('.self-context').innerText.trim(), btn);
+    copyText(plainText(box.querySelector('.self-context')), btn);
   });
 }
 
@@ -239,6 +279,13 @@ export function wireDocCopy(box) {
 // switch asks in the card first, and leaving the page gets the browser's
 // own question.
 let editing = null;       // {dirty(), ask()} while a card is being edited
+// A card the page draws and edits itself (Questions' Ready to ask, user
+// decision 2026-12-17) keeps its changes the same way: it hands over its
+// {dirty(), ask()} here, and null when it is done.
+export function setEditing(e) {
+  editing = e;
+  if (e) guardEditing(document.getElementById('content'));
+}
 
 window.addEventListener('beforeunload', (ev) => {
   if (!editing || !editing.dirty()) return;
@@ -297,6 +344,10 @@ function wireDocEdit(content, box, current, { can, save }) {
     const x = current();
     if (ev.target.closest('.doc-edit') && x && can(x)) open(x);
   });
+  guardEditing(content);
+}
+
+function guardEditing(content) {
   if (content.dataset.docEditGuard) return;    // it outlives a redraw
   content.dataset.docEditGuard = '1';
   const guard = (sel) => (ev) => {
@@ -305,7 +356,7 @@ function wireDocEdit(content, box, current, { can, save }) {
     ev.stopPropagation();
     editing.ask();
   };
-  content.addEventListener('click', guard('li, #show-archived'), true);
+  content.addEventListener('click', guard('li, h3 > a, #show-archived'), true);
   for (const t of ['pointerdown', 'mousedown', 'touchstart', 'keydown']) {
     content.addEventListener(t, guard('.drag-handle'),
                              { capture: true, passive: false });

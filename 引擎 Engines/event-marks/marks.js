@@ -426,7 +426,8 @@ export function seasonDateName(kind, originMs) {
 //                  reaching back a year: mostly past. Steps a block.
 // Each graph has ONE rule, no setting (user decisions 2026-12-15): every
 // Sunset and Temperature chart (the Almanac's, the Dashboard's) is
-// Half-year; the stats charts and Pulse are Solstice back. December, Block
+// Half-year, and so are the stats charts (since 2026-12-18; Solstice back
+// before); Pulse is Solstice back. December, Block
 // forward and Block back are offered by no graph today; they stay so a
 // graph can take one up.
 export const YEAR_RULES = ["december", "halfYear", "solsticeBack",

@@ -36,6 +36,9 @@ const _pageSeriesColours = {};
 // Loaded with the charts (below): this file is also a classic script on
 // the site roadmap, so it may not `import` at the top.
 let assignSeriesColours = null;
+// The event-marks engine, loaded with the colours so a chart's year is
+// placed before it draws (below): null until then, or when unreachable.
+let yearMarks = null;
 function lineColours(expanded) {
   const series = {};
   for (const k of Object.keys(expanded)) series[k] = expanded[k].total;
@@ -540,28 +543,29 @@ whenSettled(function () {
       const serverDaily = svg.dataset.chartDaily === '1';
       const daysMode = () => isOn('res-days');
 
-      // ── One year at a time, ending at a solstice (user decisions
-      // 2026-12-15) ────────────────────────────────────────────────────
-      // The event-marks engine's Solstice-back rule, which the atlas's Pulse
-      // runs too: the year that opens ENDS at the next solstice after the
-      // data, December or June, and reaches back a year — the chart mostly
-      // past. THE PROJECTION IS DATA (user decision 2026-12-15): while it is
-      // on, the data ends where it does, so the year may be a later one;
-      // the window is always one year long and nothing is rescaled. The
-      // arrows step half a year, solstice to solstice (how far: firstIdx,
-      // lastIdx). The days come from
-      // data-chart-solstices (source_stats/solstices.py: the atlas's
-      // December solstices and the real June ones, UTC days). A December
-      // year is named by its last day's year ("2026"), a June one by its two
-      // halves ("2026 H2 & 2027 H1"), the names of 2026-12-13, restored. That morning the chart offered December
-      // | Block, a year or a block at a time, and until then half years
-      // through the June solstices (decision of 2026-12-13).
+      // ── One year at a time, from a solstice (user decision 2026-12-18)
+      // The event-marks engine's Half-year rule, which the atlas's Sunset
+      // and Temperature charts run: a year from a solstice, December or
+      // June, chosen by the season — from 🌱 to 🍂 the year from the
+      // December solstice before, from 🍂 to 🌱 the one from the June
+      // solstice before — so the chart moves on at the clock changes and
+      // today is never near an edge. Solstice-back (ending at the next
+      // solstice) from 2026-12-15 to 2026-12-18. THE PROJECTION IS DATA
+      // (user decision 2026-12-15): while it is on, the rule is asked about
+      // the projection's last day, so the year may be a later one; the
+      // window is always one year long and nothing is rescaled. The arrows
+      // step half a year, solstice to solstice (how far: firstIdx,
+      // lastIdx). The solstices are the engine's too (the atlas's December
+      // ones, the real June ones, UTC days), placed from the origin the
+      // page hands over (data-chart-origin). A December year is named by
+      // its last day's year ("2026"), a June one by its two halves
+      // ("2026 H2 & 2027 H1").
       // A day is the reader's local date as UTC-midnight ms, the marks
-      // engine's convention. No solstices → `yr` null, whole history.
-      let solMs = [];
-      try {
-        solMs = JSON.parse(svg.dataset.chartSolstices || '[]');
-      } catch (e) { solMs = []; }
+      // engine's convention. No origin or no engine → `yr` null, whole
+      // history.
+      const originMs = svg.dataset.chartOrigin
+        ? Number(svg.dataset.chartOrigin) : NaN;
+      const yearRule = yearMarks && Number.isFinite(originMs);
       const localDayMs = ms => {
         const d = new Date(ms);
         return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
@@ -576,6 +580,13 @@ whenSettled(function () {
         return last.getUTCMonth() === 11 ? `${y}`
           : `${new Date(startMs).getUTCFullYear()} H2 & ${y} H1`;
       };
+      // Every year from a solstice, from the second before the first
+      // reading through two years past today — the stretch a projection
+      // may carry the year into.
+      const YEAR_MS = yearRule ? yearMarks.DAYS_PER_YEAR * DAY_MS : 0;
+      const solMs = yearRule ? yearMarks.solsticeDaysInRange(
+        Math.min(firstDataDay, todayDay) - 2 * YEAR_MS,
+        todayDay + 3 * YEAR_MS, originMs).map(e => e.dayMs) : [];
       const years = [];
       for (let i = 2; i < solMs.length; i++) {
         const startMs = solMs[i - 2], endMs = solMs[i];
@@ -585,17 +596,19 @@ whenSettled(function () {
       // `projReach`: where the drawn projection ends, NaN when off — bound
       // once the projection is read (below); the first year predates it.
       let projReach = () => NaN;
-      // The year that opens: the first ending after the data's last day.
+      // The year that opens: the engine's Half-year for the data's last
+      // day — today, or the projection's last day while it is drawn.
       const openIdx = () => {
-        const end = Math.max(todayDay, projReach() || 0);
-        const i = years.findIndex(y => y.endMs > end);
+        const end = Math.max(todayDay, (projReach() || 0) - DAY_MS);
+        const start = yearMarks.halfYear(end, originMs).startMs;
+        const i = years.findIndex(y => y.startMs === start);
         return i < 0 ? years.length - 1 : i;
       };
       // How far the arrows go (user decisions 2026-12-15). Back: never a
       // year with more than half a year of it before the first reading
       // (a chart under half a year old starts at the year that opens).
       // On: ONE half-year past the year that opens, deliberately — that
-      // one is mostly future, the only view of what is ahead.
+      // one is mostly future, the fullest view of what is ahead.
       const HALF_YEAR_MS = 182.62 * DAY_MS;
       const firstIdx = () => {
         const open = openIdx();
@@ -3221,10 +3234,14 @@ whenSettled(function () {
   });
   };
   if (charts.length) {
-    import('./series-colours.js')
-      .then((m) => { assignSeriesColours = m.assignSeriesColours; })
-      .catch(() => { /* not deployed: the accent for every line */ })
-      .then(drawCharts);
+    Promise.all([
+      import('./series-colours.js')
+        .then((m) => { assignSeriesColours = m.assignSeriesColours; })
+        .catch(() => { /* not deployed: the accent for every line */ }),
+      import('../../引擎 Engines/event-marks/marks.js')
+        .then((m) => { yearMarks = m; })
+        .catch(() => { /* unreachable: whole history, no years */ }),
+    ]).then(drawCharts);
   } else {
     drawCharts();
   }
