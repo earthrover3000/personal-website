@@ -258,6 +258,17 @@ function plainText(el) {
       n += 1;
     }
   }
+  // A LINK KEEPS ITS ADDRESS (user decision 2026-12-19): innerText gives
+  // only a link's words, so "Google Maps" would paste into a chat with
+  // nothing to tap. A link whose words are not its address is read as
+  // `words (address)`, put in and taken out the same way as the numbers.
+  for (const a of el.querySelectorAll('a[href]')) {
+    const words = a.textContent.trim();
+    if (!a.href || words === a.href || words === a.getAttribute('href')) continue;
+    const mark = document.createTextNode(` (${a.href})`);
+    a.after(mark);
+    marks.push(mark);
+  }
   const text = el.innerText.trim();
   marks.forEach((m) => m.remove());
   return text;
