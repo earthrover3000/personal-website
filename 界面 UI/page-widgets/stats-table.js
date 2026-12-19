@@ -1821,6 +1821,15 @@ whenSettled(function () {
       };
       const chDotLines = mkDot('ch-dot-lines');
       const chDotWords = mkDot('ch-dot-words');
+      // The guide's day past the last data (showFuture): at the top, to
+      // the right of the guide, as a mark's label sits (user decision
+      // 2026-12-18: "date to the right on the top like repository built";
+      // not in the readout's heading, which dates the numbers under it).
+      const chDate = document.createElementNS(SVGNS, 'text');
+      chDate.setAttribute('class', 'ch-date');
+      chDate.setAttribute('y', padT + 10);
+      chDate.style.display = 'none';
+      chLayer.appendChild(chDate);
       svg.appendChild(chLayer);
 
       // Readouts follow the series checkboxes — a hidden series contributes
@@ -2212,9 +2221,12 @@ whenSettled(function () {
 
       let activeIdx = -1;
       let activeProj = NaN;                  // ms on the projection, or NaN
+      let activeFuture = NaN;          // the guide's ms past the data, or NaN
       function showAt(i) {
         activeIdx = i;
         activeProj = NaN;
+        activeFuture = NaN;
+        chDate.style.display = 'none';
         const s = SCALES[currentMode()] || SCALES.linear;
         const p = points[i];
         const x = xs(dates[i]);
@@ -2262,6 +2274,8 @@ whenSettled(function () {
         if (!from) { restCrosshair(); return; }
         activeIdx = -1;
         activeProj = ms;
+        activeFuture = NaN;
+        chDate.style.display = 'none';
         const s = SCALES[currentMode()] || SCALES.linear;
         const v = projAt(from, ms);
         const x = xForMs(ms);
@@ -2280,6 +2294,69 @@ whenSettled(function () {
         });
         chLayer.style.display = '';
         renderReadout(-1, { ms, v, k: from.k, rate: from.rate });
+      }
+
+      // PAST THE LAST DATA THE GUIDE GOES ON (user decision 2026-12-18:
+      // "allow the line to go past but let the numbers (and the dots) snap
+      // to the latest where there is data"): the guide follows the pointer
+      // day by day, its day in a label at its foot, while the dots and the
+      // readout stay on the last data — the newest reading, or in
+      // projection mode the dashed line's last day. Before this the guide
+      // stopped there too (2026-11-08; 2026-11-16 for the projection).
+      const at4Day = (t, add) => {
+        const d = new Date(t);
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add,
+                        4).getTime();
+      };
+      // The last data in the window: { ms, proj } on the projection's
+      // last day, { ms, i } on the newest reading, or null.
+      function lastData() {
+        const from = projOn() ? projFrom() : null;
+        if (from) {
+          const endMs = Math.min(projEndMs, domainMaxMs);
+          const day = [0, -1].map(k => at4Day(endMs, k))
+            .find(t => t <= endMs && t > from.t);
+          if (day !== undefined) return { ms: day, proj: true };
+        }
+        const i = restIndex();
+        if (i < 0) return null;
+        const t = +dates[i];
+        return t >= domainMinMs && t < domainMaxMs ? { ms: t, i } : null;
+      }
+      function showFuture(ms) {
+        const last = lastData();
+        if (!last || ms <= last.ms || ms > domainMaxMs) {
+          restCrosshair();
+          return;
+        }
+        if (last.proj) showProjected(last.ms); else showAt(last.i);
+        activeFuture = ms;
+        const x = xForMs(ms);
+        chLine.setAttribute('x1', x.toFixed(1));
+        chLine.setAttribute('x2', x.toFixed(1));
+        chDate.textContent = fmtDay(ms);
+        chDate.style.display = '';
+        // Too near the right edge, it turns to the guide's left.
+        const left = x + 4 + chDate.getBBox().width > W - padR;
+        chDate.setAttribute('text-anchor', left ? 'end' : 'start');
+        chDate.setAttribute('x', (left ? x - 4 : x + 4).toFixed(1));
+      }
+      // The day under a pointer event past the last data, at 04:00 (the
+      // start of a sleep day, as the projection reads), or NaN.
+      function futureMsAt(evt) {
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return NaN;
+        const q = svg.createSVGPoint();
+        q.x = evt.clientX; q.y = evt.clientY;
+        const vx = q.matrixTransform(ctm.inverse()).x;
+        const last = lastData();
+        if (!last || vx <= xForMs(last.ms) || vx > W - padR + 8) return NaN;
+        const ms = Math.min(domainMaxMs, domainMinMs
+          + (vx - padL) / chartW * (domainMaxMs - domainMinMs));
+        const near = [-1, 0, 1].map(k => at4Day(ms, k))
+          .filter(t => t > last.ms && t <= domainMaxMs)
+          .sort((a, b) => Math.abs(a - ms) - Math.abs(b - ms));
+        return near.length ? near[0] : NaN;
       }
 
       // Resting state: no guide (nothing is being pointed at), but the line
@@ -2309,6 +2386,8 @@ whenSettled(function () {
       function restCrosshair() {
         activeIdx = -1;
         activeProj = NaN;
+        activeFuture = NaN;
+        chDate.style.display = 'none';
         setPinned(false);
         chLayer.style.display = 'none';
         renderReadout(restIndex(), null, true);
@@ -2316,7 +2395,8 @@ whenSettled(function () {
       // A page left open across 04:00 turns its day with the card: the
       // resting readout is redrawn each minute.
       setInterval(() => {
-        if (activeIdx < 0 && isNaN(activeProj) && !pinned) {
+        if (activeIdx < 0 && isNaN(activeProj) && isNaN(activeFuture)
+            && !pinned) {
           renderReadout(restIndex(), null, true);
         }
       }, 60000);
@@ -2386,6 +2466,8 @@ whenSettled(function () {
 
       svg.addEventListener('pointermove', evt => {
         if (pinned) return;
+        const fut = futureMsAt(evt);
+        if (!isNaN(fut)) { showFuture(fut); return; }
         const ms = projMsAt(evt);
         if (!isNaN(ms)) { showProjected(ms); return; }
         const i = indexAt(evt);
@@ -2394,6 +2476,8 @@ whenSettled(function () {
       });
       svg.addEventListener('pointerleave', () => { if (!pinned) restCrosshair(); });
       svg.addEventListener('click', evt => {
+        const fut = futureMsAt(evt);
+        if (!isNaN(fut)) { showFuture(fut); setPinned(true); return; }
         const ms = projMsAt(evt);
         if (!isNaN(ms)) { showProjected(ms); setPinned(true); return; }
         const i = indexAt(evt);
@@ -2414,7 +2498,8 @@ whenSettled(function () {
       // redraw()/applyVisibility() listeners above, so the paths and visibility
       // are already settled by the time this runs.
       const refreshCrosshair = () =>
-        !isNaN(activeProj) && projFor(activeProj) ? showProjected(activeProj)
+        !isNaN(activeFuture) ? showFuture(activeFuture)
+          : !isNaN(activeProj) && projFor(activeProj) ? showProjected(activeProj)
           : activeIdx >= 0 ? showAt(activeIdx) : restCrosshair();
       onWidth = refreshCrosshair;
       ctlGroup('chart-scale').forEach(radio => {

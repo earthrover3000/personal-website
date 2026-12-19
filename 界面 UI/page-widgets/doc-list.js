@@ -220,11 +220,13 @@ export function docGroups(groups, { archived = null,
 // document that doesn't open with its own heading (an invitation, shown
 // without it) gets its name there, or its first words would run under
 // Copy. It stands outside `.self-context`, so Copy never takes it.
+// `tools`, the page's own buttons, already drawn, go first on the line
+// (Healing Log's Sessions page's Next session button, 2026-12-18).
 const ownTitle = (x) => /^\s*<h1[\s>]/.test(x.html);
-export function docCard(x, canEdit = false) {
+export function docCard(x, canEdit = false, tools = '') {
   if (!x) return '';
   return x.found
-    ? '<div class="doc-tools">'
+    ? `<div class="doc-tools">${tools}`
       + (canEdit ? '<button type="button" class="cp doc-edit" '
         + `title="Edit this document">${esc(label('edit'))}</button>` : '')
       + '<button type="button" class="cp doc-copy" title="Copy this '
@@ -293,7 +295,7 @@ window.addEventListener('beforeunload', (ev) => {
   ev.returnValue = '';
 });
 
-function wireDocEdit(content, box, current, { can, save }) {
+function wireDocEdit(content, box, current, { can, save }, tools) {
   const open = (x) => {
     box.innerHTML = '<div class="doc-tools">'
       + '<button type="button" class="cp doc-cancel">Cancel</button>'
@@ -311,7 +313,7 @@ function wireDocEdit(content, box, current, { can, save }) {
     const was = area.value;       // as the box holds it, line ends and all
     const close = () => {
       editing = null;
-      box.innerHTML = docCard(x, true);
+      box.innerHTML = docCard(x, true, tools(x));
     };
     editing = {
       dirty: () => area.isConnected && area.value !== was,
@@ -372,11 +374,14 @@ function guardEditing(content) {
 // wires it once drawn. `drag`, when given, makes the rows draggable
 // (`wireStageDrag`, below). `edit`, when given, lets the card be edited
 // (`wireDocEdit`, above; with `docCard` only): {can(item), save(item,
-// text)}.
+// text)}. `tools(item)`, when given, is the page's own buttons on the
+// card's line (`docCard`'s `tools`), for the default card and an edited
+// one; a page's own `draw` puts them in itself.
+const noTools = () => '';
 export function drawDocList({ groups, items, openKey, idOf,
                               archived = null, onArchived = () => {},
-                              draw = docCard, after = null, cls = '',
-                              drag = null, edit = null }) {
+                              draw = null, after = null, cls = '',
+                              drag = null, edit = null, tools = noTools }) {
   const content = document.getElementById('content');
   const pane = document.getElementById('pane');
   const box = '<div class="mail doc-box" id="doc-box"></div>';
@@ -397,14 +402,16 @@ export function drawDocList({ groups, items, openKey, idOf,
   openOne(document.getElementById('doc-list'),
           document.getElementById('doc-box'), items,
           { key: openKey, idOf, after,
-            draw: edit ? (x) => docCard(x, !!x && edit.can(x)) : draw });
+            draw: edit ? (x) => docCard(x, !!x && edit.can(x),
+                                        x ? tools(x) : '')
+              : draw || ((x) => docCard(x, false, x ? tools(x) : '')) });
   wireDocCopy(document.getElementById('doc-box'));
   if (edit) {
     const list = document.getElementById('doc-list');
     wireDocEdit(content, document.getElementById('doc-box'), () => {
       const on = list.querySelector('li.on[data-i]');
       return on ? items[+on.dataset.i] : null;
-    }, edit);
+    }, edit, tools);
   }
 }
 

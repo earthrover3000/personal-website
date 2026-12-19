@@ -139,6 +139,9 @@ function headLabel(h2, i) {
 }
 
 function anchorOf(h2, i) {
+  // An element that is its own anchor already (the Death Plan's method
+  // tabs, 2026-12-18) keeps its id.
+  if (h2.id) return h2.id;
   const sec = h2.parentElement;
   if (!sec.id) sec.id = `section-${i + 1}`;
   return sec.id;

@@ -697,6 +697,14 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 .crosshair-layer.pinned .ch-line { stroke-dasharray: none; stroke-opacity: 0.6; }
 .crosshair-layer .ch-dot-lines { fill: var(--accent, #7c9ef5); }
 .crosshair-layer .ch-dot-words { fill: var(--chart-words); }
+/* The guide's day past the last data (stats-table.js showFuture, user
+   decision 2026-12-18): at the top beside the guide, in a mark label's
+   look (.mark-layer .mark-label). */
+.crosshair-layer .ch-date {
+  font-size: 10px;
+  fill: currentColor;
+  fill-opacity: 0.6;
+}
 /* Hover readout — UNDER the chart, never over it. Always populated: it
    reports the hovered snapshot while the pointer is on the plot and the most
    recent build the rest of the time, so it never blinks out. min-height holds
