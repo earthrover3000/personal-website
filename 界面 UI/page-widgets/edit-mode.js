@@ -451,6 +451,8 @@ export function closePopover() {
 // After a redraw, `replaceRowPanel()` puts an open panel back under its
 // row's new ⋯ (closing it if the row is gone) and, for a row made with
 // `refresh`, rebuilds its content from what was saved.
+// The float is docs.css's `.row-float` (the Death Plan's own rule
+// until 2026-12-19, so Sourcing's took a column and pushed its row).
 // Callers: Death Plan's lists, Procurement's Sourcing.
 let rowPanelFor = null;
 
@@ -463,7 +465,7 @@ export function rowControls(id, {
   onKeep = () => {}, refresh = false, moreTitle = 'More fields',
 } = {}) {
   const ctrl = document.createElement('span');
-  ctrl.className = 'li-controls row-controls';
+  ctrl.className = 'li-controls row-controls row-float';
   const btn = (glyph, title, act) => {
     const b = document.createElement('button');
     b.className = 'li-btn';
@@ -535,6 +537,35 @@ export function popFields(rows) {
     box.appendChild(r);
   }
   return box;
+}
+
+// ＋ AN ADD ROW (user decision 2026-12-19: "is there SSOT?" — Sourcing,
+// the People Ledger and Styling each drew their own, three widths and
+// three gaps): ＋, the page's fields, then one button, as a form, so
+// Enter in any field adds. The fields stretch and the button keeps one
+// width on every row, so two add rows one under the other line up
+// (docs.css `.add-form`). A pair of names is ONE field here: pass the
+// `editablePair` box. The page owns what Add writes (`onAdd`).
+// Callers: Procurement's Sourcing, the People Ledger, Styling.
+
+/** An add row: ＋, `fields`, then a `label` button; `onAdd()` on submit. */
+export function addRow(fields, onAdd, { label = 'Add', title = '' } = {}) {
+  const row = document.createElement('form');
+  row.className = 'add-item-row add-form';
+  const plus = document.createElement('span');
+  plus.className = 'add-plus';
+  plus.textContent = '＋';
+  const add = document.createElement('button');
+  add.type = 'submit';
+  add.className = 'button small';
+  add.textContent = label;
+  if (title) add.title = title;
+  row.append(plus, ...fields, add);
+  row.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    onAdd();
+  });
+  return row;
 }
 
 /** Ask `question` in place of `host`'s contents: "question Delete · Keep".

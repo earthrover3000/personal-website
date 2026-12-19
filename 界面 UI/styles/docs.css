@@ -579,11 +579,33 @@ a.plan-legend-label:hover { color: var(--text); text-decoration: underline; }
   user-select: none;
   transition: transform 0.1s, color 0.1s, border-color 0.1s;
 }
+/* A ROW'S ✕ / ⋯ FLOAT (edit-mode.js `rowControls`, user decision
+   2026-10-24: in edit mode nothing moves): at the top-right of their row
+   or band, over it, taking no room — the Death Plan's rule, here since
+   2026-12-19 so every page's rows wear it. In an entry grid the float's
+   column (1 / 7) holds nothing, so arming a row moves no column.
+   Only `rowControls`' own float (`.row-float`): a page that puts a ✕
+   in a table cell or a column of its own (Styling) keeps it there. */
+:has(> .row-float) { position: relative; }
+.row-float { position: absolute; top: 0.3rem; right: 0; margin: 0;
+  background: var(--bg); font-size: 0.8rem; color: var(--muted);
+  font-weight: normal; letter-spacing: 0; }
 .li-btn:active { transform: scale(0.88); }
 .li-btn:hover { color: var(--text); border-color: var(--muted); }
 .li-btn.del:hover { color: var(--tag-red-text); border-color: var(--tag-red-text); }
 .add-item-row { visibility: hidden; margin-top: 0.5rem; padding-left: calc(3.4rem + 0.5rem + 1rem); }
 .editing .add-item-row { visibility: visible; }
+/* A FORM ADD ROW (edit-mode.js `addRow`, 2026-12-19): ＋, fields that
+   stretch, one button of one width, so add rows under each other line
+   up. A pair of names is one field (its `editablePair` box), twice as
+   wide. A page sizes only a narrow field of its own (a number). */
+.add-form { display: flex; flex-wrap: wrap; gap: 0.4rem;
+  align-items: center; padding-left: 0; }
+.add-form > .field { flex: 1 1 8rem; min-width: 0; }
+.add-form > .inline-edit-pair-inline { display: flex; gap: 0.4rem;
+  flex: 2 1 16rem; min-width: 0; }
+.add-form > .inline-edit-pair-inline > .field { flex: 1 1 0; min-width: 0; }
+.add-form > .button { flex: 0 0 auto; min-width: 7rem; }
 /* edit-mode.js (2026-10-24): an add button keeps its place in reading
    mode, unseen, so switching to editing moves nothing — the plan pages'
    .add-item-row rule, for any `.add-item`. */
