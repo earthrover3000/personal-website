@@ -2307,9 +2307,12 @@ whenSettled(function () {
       // PAST THE LAST DATA THE GUIDE GOES ON (user decision 2026-12-18:
       // "allow the line to go past but let the numbers (and the dots) snap
       // to the latest where there is data"): the guide follows the pointer
-      // day by day, its day in a label at its foot, while the dots and the
-      // readout stay on the last data — the newest reading, or in
-      // projection mode the dashed line's last day. Before this the guide
+      // day by day, its day in a label at its foot, while the readout
+      // stays on the last data — the newest reading, or in projection mode
+      // the dashed line's last day. The dots go (user decision 2026-12-19:
+      // "not show dot is okay, as there's no ambiguity"): only each line's
+      // end could be meant, and a dot away from the guide points at
+      // nothing it marks. Before this the guide
       // stopped there too (2026-11-08; 2026-11-16 for the projection).
       const at4Day = (t, add) => {
         const d = new Date(t);
@@ -2347,6 +2350,8 @@ whenSettled(function () {
           renderReadout(last.i, null, true);
         }
         activeFuture = ms;
+        [chDotLines, chDotWords, ...overlayDots]
+          .forEach(el => { el.style.display = 'none'; });
         const x = xForMs(ms);
         chLine.setAttribute('x1', x.toFixed(1));
         chLine.setAttribute('x2', x.toFixed(1));
