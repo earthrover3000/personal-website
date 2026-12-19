@@ -237,42 +237,9 @@ export function docCard(x, canEdit = false, tools = '') {
     : p('empty', 'Not found.');
 }
 
-// THE COPIED TEXT KEEPS A LIST'S NUMBERS (user decision 2026-12-17: the
-// access steps pasted without their 1–6). `innerText` leaves out what the
-// browser draws as a marker, so each number is put in as text while it is
-// read and taken out again, all before the page is next painted.
-function plainText(el) {
-  const marks = [];
-  for (const ol of el.querySelectorAll('ol')) {
-    let n = ol.start;
-    for (const li of ol.children) {
-      if (li.tagName !== 'LI') continue;
-      if (li.hasAttribute('value')) n = li.value;
-      if (getComputedStyle(li).listStyleType === 'decimal') {
-        const mark = document.createTextNode(`${n}. `);
-        // in the item's first paragraph, when it is written in paragraphs
-        const at = li.firstElementChild;
-        (at && at.tagName === 'P' ? at : li).prepend(mark);
-        marks.push(mark);
-      }
-      n += 1;
-    }
-  }
-  // A LINK KEEPS ITS ADDRESS (user decision 2026-12-19): innerText gives
-  // only a link's words, so "Google Maps" would paste into a chat with
-  // nothing to tap. A link whose words are not its address is read as
-  // `words (address)`, put in and taken out the same way as the numbers.
-  for (const a of el.querySelectorAll('a[href]')) {
-    const words = a.textContent.trim();
-    if (!a.href || words === a.href || words === a.getAttribute('href')) continue;
-    const mark = document.createTextNode(` (${a.href})`);
-    a.after(mark);
-    marks.push(mark);
-  }
-  const text = el.innerText.trim();
-  marks.forEach((m) => m.remove());
-  return text;
-}
+// What Copy takes: the document as it reads, with its list numbers and
+// link addresses (copy-text.js's plainText, loaded by email-box.js).
+const plainText = (el) => window.plainText(el);
 
 export function wireDocCopy(box) {
   box.addEventListener('click', (ev) => {
