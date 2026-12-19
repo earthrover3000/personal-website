@@ -593,14 +593,13 @@ whenSettled(function () {
         if (endMs <= firstDataDay) continue;
         years.push({ startMs, endMs, name: yearNameOf(startMs, endMs) });
       }
-      // `projReach`: where the drawn projection ends, NaN when off — bound
-      // once the projection is read (below); the first year predates it.
-      let projReach = () => NaN;
-      // The year that opens: the engine's Half-year for the data's last
-      // day — today, or the projection's last day while it is drawn.
+      // The year that opens: the engine's Half-year for today. The
+      // projection takes no part (user decision 2026-12-19: "projection
+      // does not participate in the consideration of the display
+      // window"): ticking it only draws the dashed line in the year on
+      // screen, and where it runs past the edge, › goes on to it.
       const openIdx = () => {
-        const end = Math.max(todayDay, (projReach() || 0) - DAY_MS);
-        const start = yearMarks.halfYear(end, originMs).startMs;
+        const start = yearMarks.halfYear(todayDay, originMs).startMs;
         const i = years.findIndex(y => y.startMs === start);
         return i < 0 ? years.length - 1 : i;
       };
@@ -619,8 +618,7 @@ whenSettled(function () {
       const lastIdx = () => Math.min(openIdx() + 1, years.length - 1);
       let yearIdx = openIdx();
       let yr = years.length ? years[yearIdx] : null;
-      // Back to the year that opens — when the projection comes or goes;
-      // bound by the year arrows (below).
+      // Back to the year that opens, once the arrows are built (below).
       let reopenYear = () => {};
       // The All projects line BEFORE its first reading (source_stats.chart
       // `projection.back`, user decisions 2026-11-17): from 0 on `zero` to
@@ -948,7 +946,6 @@ whenSettled(function () {
         return scoped ? null : { k: 'total', n: -1 };
       }
       const projOn = () => !!projLine();
-      projReach = () => (projOn() ? projEndMs : NaN);
       // The line's newest point {t, v}, its rate a day and its key, or
       // null once it has reached the end.
       function projFrom() {
@@ -1427,7 +1424,6 @@ whenSettled(function () {
       if (projCb) projCb.addEventListener('change', () => {
         try { sessionStorage.setItem(projKey, projCb.checked ? 'on' : 'off'); }
         catch (e) { /* storage off */ }
-        reopenYear();                        // the data's end moved
         applySpan();
       });
 
@@ -1530,7 +1526,6 @@ whenSettled(function () {
                        label: z ? z.label : '' };
             });
           }
-          if (projOn()) reopenYear();
           if (zoomOn() || projOn()) applySpan();
           announceProjection();
         }
@@ -1821,7 +1816,7 @@ whenSettled(function () {
       };
       const chDotLines = mkDot('ch-dot-lines');
       const chDotWords = mkDot('ch-dot-words');
-      // The guide's day past the last data (showFuture): at the top, to
+      // The guide's day after today (placeDate): at the top, to
       // the right of the guide, as a mark's label sits (user decision
       // 2026-12-18: "date to the right on the top like repository built";
       // not in the readout's heading, which dates the numbers under it).
@@ -2294,6 +2289,19 @@ whenSettled(function () {
         });
         chLayer.style.display = '';
         renderReadout(-1, { ms, v, k: from.k, rate: from.rate });
+        // On the dashed line after today, the day beside the guide too
+        // (user decision 2026-12-19: "anything after today"); the back
+        // piece, before the first reading, has none.
+        if (ms > Date.now()) placeDate(ms, x);
+      }
+      // The guide's day at its top right, as a mark's label sits; too
+      // near the right edge, it turns to the guide's left.
+      function placeDate(ms, x) {
+        chDate.textContent = fmtDay(ms);
+        chDate.style.display = '';
+        const left = x + 4 + chDate.getBBox().width > W - padR;
+        chDate.setAttribute('text-anchor', left ? 'end' : 'start');
+        chDate.setAttribute('x', (left ? x - 4 : x + 4).toFixed(1));
       }
 
       // PAST THE LAST DATA THE GUIDE GOES ON (user decision 2026-12-18:
@@ -2329,17 +2337,20 @@ whenSettled(function () {
           restCrosshair();
           return;
         }
-        if (last.proj) showProjected(last.ms); else showAt(last.i);
+        if (last.proj) showProjected(last.ms);
+        else {
+          showAt(last.i);
+          // The readout as at rest (user decision 2026-12-18: "the 24h and
+          // today readout differs from when i don't hover by a day, i
+          // think they should be the same"): the newest reading's `24h`
+          // and `today` counted at this moment (spansNow), not at it.
+          renderReadout(last.i, null, true);
+        }
         activeFuture = ms;
         const x = xForMs(ms);
         chLine.setAttribute('x1', x.toFixed(1));
         chLine.setAttribute('x2', x.toFixed(1));
-        chDate.textContent = fmtDay(ms);
-        chDate.style.display = '';
-        // Too near the right edge, it turns to the guide's left.
-        const left = x + 4 + chDate.getBBox().width > W - padR;
-        chDate.setAttribute('text-anchor', left ? 'end' : 'start');
-        chDate.setAttribute('x', (left ? x - 4 : x + 4).toFixed(1));
+        placeDate(ms, x);
       }
       // The day under a pointer event past the last data, at 04:00 (the
       // start of a sleep day, as the projection reads), or NaN.
@@ -3177,7 +3188,7 @@ whenSettled(function () {
         const stepSpan = d => (zoomOn() ? stepZoom(d) : stepYear(d));
         prevBtn.addEventListener('click', () => stepSpan(-1));
         nextBtn.addEventListener('click', () => stepSpan(1));
-        reopenYear();             // the projection may be on already
+        reopenYear();
         // The year on screen, by name, for the alternates switch: two
         // charts may not start in the same year, so the index won't do.
         svg.chartApi.getYear = () => yr && yr.name;

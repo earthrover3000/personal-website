@@ -183,12 +183,18 @@
      title's own margin, until the same day. */
   --head-gap: 0.6rem;
   --head-end: 0.8rem;
-  --bg:      light-dark(#f5f5f5, #0f0f0f);
+  /* THE SURFACE COLOURS (user decision 2026-12-19: one palette for the
+     web pages and the apps): --bg, --surface, --border, --text and --muted
+     are react-shell/src/surfaces.json's ground, surface, border, text and
+     muted — the Atlas's letterbox, canvas, borders and type. A stylesheet
+     cannot read the JSON, so the values are repeated here and Origin's
+     html_shell_check compares the two: change the JSON, then these. */
+  --bg:      light-dark(#f2f2f2, #0f0f0f);
   --surface: light-dark(#ffffff, #1a1a1a);
-  --border:  light-dark(#d0d0d0, #2e2e2e);
+  --border:  light-dark(#d4d4d4, #383838);
   --accent:  light-dark(#3a5fd9, #7c9ef5);
-  --text:    light-dark(#1a1a1a, #e0e0e0);
-  --muted:   light-dark(#666,    #888);
+  --text:    light-dark(#1a1a1a, #e6e6e6);
+  --muted:   light-dark(#666666, #949494);
   /* The FUTURE GROUND — "this time is not settled". Used by the Site Log
      rings, where the website's current version band dissolves into it past
      today and it then carries on to the rim (the shared ring-log engine's two
@@ -219,7 +225,7 @@
      roadmap's Today row (stats.css .roadmap-today), the Death Plan's Stats
      (its current stage's end). SAME red both ways; the STRENGTH differs
      because the ground does. A 14% wash lightens to an obvious pink on
-     #f5f5f5 but barely lifts #0f0f0f — measured, −21.0 luminance in light
+     #f5f5f5 (#f2f2f2 since 2026-12-19) but barely lifts #0f0f0f — measured, −21.0 luminance in light
      against only +11.0 in dark, half the presence. 28% restores it (+22.1)
      and keeps the roadmap's row quieter than the version bar above it
      (+31.0), which is the hierarchy light already had. In stats.css as
