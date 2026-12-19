@@ -111,6 +111,12 @@ h5.page-h5 { counter-increment: s4; counter-reset: s5; }
 h5.page-h5::before { content: var(--sl, counter(s1)) "." counter(s2) "." counter(s3) "." counter(s4) ". "; }
 h6.page-h6 { counter-increment: s5; }
 h6.page-h6::before { content: var(--sl, counter(s1)) "." counter(s2) "." counter(s3) "." counter(s4) "." counter(s5) ". "; }
+/* UNNUMBERED (user decision 2026-12-19): the same levels' TYPE without the
+   numbers, for content read by visitors rather than plans (the Guest
+   Guide's tabs) — set on any ancestor. The one switch; doc-list.css's
+   card headings drop theirs the same way. */
+.unnumbered :is(h2.section-title, .page-h3, .page-h4, .page-h5,
+  .page-h6)::before { content: none; }
 
 /* ---- Page status badges ---- */
 .page-status {
