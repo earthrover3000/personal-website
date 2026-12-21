@@ -1,0 +1,5 @@
+# Not source (source_stats.counting.NOT_SOURCE_MARKER; user decision
+# 2026-12-21, rule A): Ketcher's vendored production build — minified
+# output of someone else's webpack, written by a program, not by hand.
+# Out of the word count too: nobody here wrote it.
+[vendored]
