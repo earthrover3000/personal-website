@@ -81,8 +81,11 @@ h3.row-group .col-head { margin-left: auto; padding-right: 0.5rem; }
 .doc-box .doc-tools { position: absolute; top: 0.7rem; right: 0.9rem; }
 /* Edit left of it, on a document edited here (2026-12-12) */
 .doc-box .doc-tools { display: flex; gap: 0.35rem; }
-/* inside the card, the card's small type; headings scale from it */
-.doc-box .self-context { margin-top: 0; font-size: inherit; }
+/* inside the card, the card's small type; headings scale from it. A word
+   longer than the card breaks to fit (2026-12-20: the People Ledger's
+   guest-guide link ran out of its card), as the email card's fields do. */
+.doc-box .self-context { margin-top: 0; font-size: inherit;
+  overflow-wrap: anywhere; }
 .doc-box h1 { font-size: 1.25em; margin: 0 0 0.5rem; padding-right: 4rem; }
 .doc-box .doc-tools:has(.doc-edit) + .doc-title,
 .doc-box .doc-tools:has(.doc-edit) + .self-context h1:first-child {
