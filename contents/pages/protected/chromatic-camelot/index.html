@@ -877,6 +877,16 @@ table { width: 100%; border-collapse: collapse; }
    form / secondary annotation" within otherwise-primary text. */
 .muted { color: var(--muted); }
 
+/* ---- An entry's short uuid (entry-ids.js `idLabel`) ----
+   One look wherever an entry or a step is named by its uuid: plan
+   entries (docs.css places it in their row grid) and the Setup
+   Companion's steps (user decision 2026-12-21). */
+/* ONE SIZE WHEREVER IT SITS (user decision 2026-12-21): rem, not em, so a
+   uuid in a 12px heading is the same 12.48px as one in a 16px row. */
+.uid { margin-left: 0.5rem; font-family: ui-monospace, SFMono-Regular, Menlo,
+  Consolas, monospace; font-size: 0.78rem; color: var(--muted); }
+.uid.missing { color: #c0392b; font-family: inherit; }
+
 /* ---- Buttons ---- */
 /* Site-wide primary/secondary action buttons. Works on both <button>
    and <a> (the latter needs text-decoration: none, set explicitly).

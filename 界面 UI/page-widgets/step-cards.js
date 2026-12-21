@@ -15,7 +15,8 @@
 // styles/step-cards.css.
 //
 //     const key = StepCards.render(host, {
-//       items,          // [{key, head, num, pending, done}] in order
+//       items,          // [{key, head, num, uid?, added?, pending,
+//                       //   done}] in order; `uid` shows beside `num`
 //       at: lastKey,    // the card to show; else the first pending, else
 //                       //   the last
 //       body: (it) => html string or Node,   // the card's middle
@@ -94,7 +95,15 @@
     head.append(node('span', null, it.head || ''),
                 node('span', null, (at + 1) + ' / ' + items.length));
     const main = node('div', 'card-main');
-    if (it.num) main.appendChild(node('div', 'card-num', it.num));
+    if (it.num) {
+      const num = main.appendChild(node('div', 'card-num', it.num));
+      // An item's uuid, when it has one: its short form beside the
+      // number, by the plan entries' label (entry-ids.js).
+      if (it.uid && window.EntryIds) {
+        num.appendChild(window.EntryIds.idLabel(it.uid, 'uid',
+                                                it.added || ''));
+      }
+    }
     const body = o.body ? o.body(it) : null;
     if (typeof body === 'string') main.insertAdjacentHTML('beforeend', body);
     else if (body) main.appendChild(body);
