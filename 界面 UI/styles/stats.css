@@ -301,7 +301,13 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
    decision 2026-11-17: the readout lists every line and ticks it, so the
    drop-down list that did since 2026-10-18 went). Pushed to the row's
    right edge like .fold-all above the table; the year arrows' look. */
-.chart-bulk { display: flex; gap: 0.4rem; margin-left: auto; }
+/* Wrapping, and off the year's line when they do not fit beside it, so a
+   phone keeps them on the screen. */
+.chart-nav-row:has(> .chart-bulk) { flex-wrap: wrap; }
+.chart-bulk {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 0.4rem; margin-left: auto;
+}
 .chart-bulk__btn {
   cursor: pointer;
   padding: 0.2rem 0.5rem;
@@ -760,6 +766,39 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
    hung left of the date, taking no width, so hovering from the history
    onto the projection moves nothing. */
 .chart-readout .ch-head { position: relative; }
+/* Largest first (user decision 2026-12-23): at the heading's right end,
+   over the counts it sorts, in the sortable tables' marks — ↕, or ↓ in the
+   accent. As grey as the date and a size up, so it is not missed (user
+   decision 2026-12-23). The padding is a finger's room, taken back by the margin
+   so the heading grows by the glyph alone. */
+.chart-readout.ch-grid .ch-head {
+  display: flex; justify-content: space-between; gap: 0.3rem;
+}
+.chart-readout .ch-sort {
+  margin: -0.5rem -0.4rem; padding: 0.5rem 0.4rem;
+  border: 0; background: none; font: inherit; color: inherit;
+  font-size: 0.875rem; line-height: 1.125rem;   /* the heading's own line */
+  position: relative; cursor: pointer;
+}
+/* The rows' hover grey, a small square behind the mark, not the whole of
+   its padding. */
+.chart-readout .ch-sort::before {
+  content: ''; position: absolute; z-index: -1; inset: 0.5rem 0.2rem;
+  border-radius: 3px;
+}
+.chart-readout .ch-sort { isolation: isolate; }
+.chart-readout .ch-sort:hover { color: var(--text); }
+.chart-readout .ch-sort:hover::before {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+/* Outlined: at this size a thin arrow's blue reads as grey, and the
+   glyph's font has no bold. */
+.chart-readout .ch-sort[aria-pressed="true"] {
+  color: var(--accent); -webkit-text-stroke: 0.6px currentColor;
+}
+.chart-readout .ch-sort:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: -4px;
+}
 .chart-readout .ch-proj { position: absolute; right: 100%; padding-right: 0.1em; }
 .chart-readout.ch-grid.ch-today .ch-head { grid-column: 1 / -3; }
 /* Logarithmic's multiplier, on a line of its own under each change

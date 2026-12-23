@@ -910,7 +910,7 @@ whenSettled(function () {
       // (r0, r1, …), in the table's order. `drawn` says which are on the
       // graph; the rest read in grey, and a click on a row ticks it. Empty
       // on a chart with no series, which keeps its single Lines row.
-      let roRows = [], roHideOff = false;
+      let roRows = [], roHideOff = false, roLargest = false;
       // Nothing ticked in the picker (user decision 2026-10-24): an empty
       // frame, in Count and Share alike.
       let emptyChart = false;
@@ -2104,7 +2104,14 @@ whenSettled(function () {
         const rows = [];
         if (roRows.length) {
           const parts = [], tot = [], foot = [];
-          roRows.forEach((r, n) => {
+          // Largest first (user decision 2026-12-23): by each line's newest
+          // reading, never the hovered one, so no row moves under the
+          // pointer. `n` stays the roRows index a click reads.
+          const seq = roRows.map((r, n) => [r, n]);
+          if (roLargest) {
+            seq.sort(([a], [b]) => (b.newest ?? -1) - (a.newest ?? -1));
+          }
+          seq.forEach(([r, n]) => {
             const on = linesOn() && r.drawn;
             // The bar's Hide unticked (user decision 2026-11-17).
             if (!on && roHideOff) return;
@@ -2158,7 +2165,17 @@ whenSettled(function () {
         const head = proj
           ? `<span class="ch-proj">*</span>${fmtDay(proj.ms)} 04:00`
           : fmtWhen(i);
-        let html = `<span class="ch-when ch-head">${head}</span>` +
+        // LARGEST FIRST, above the counts it sorts (user decision
+        // 2026-12-23): the tables' own marks, a faint ↕ in the usual
+        // order and ↓ in the accent while on (stats.css). Only where
+        // there are parts to order.
+        const sortable = roRows.filter(r => r.key !== '' && !r.foot);
+        const sort = sortable.length < 2 ? ''
+          : '<button type="button" class="ch-sort" title="Largest first" '
+            + `aria-label="Largest first" aria-pressed="${roLargest}">`
+            + `${roLargest ? '↓' : '↕'}</button>`;
+        let html = '<span class="ch-when ch-head">'
+          + `<span>${head}</span>${sort}</span>` +
           '<span class="ch-when ch-since">24h</span>' +
           (two ? '<span class="ch-when ch-since">today</span>' : '') +
           (ln ? `<span class="ch-e ch-mult ch-mult-24">${LN_MULT}</span>`
@@ -2200,10 +2217,19 @@ whenSettled(function () {
         readout.style.gridTemplateColumns = `${keyTrack} ${track('count')}`
           + ` ${track('delta')}` + (two ? ` ${track('today')}` : '');
         readout.classList.toggle('ch-today', two);
+        // A redraw replaces the sort mark: focus on it goes to the new one.
+        const onSort = document.activeElement
+          && document.activeElement.className === 'ch-sort'
+          && readout.contains(document.activeElement);
         readout.innerHTML = html;
+        if (onSort) {
+          const b = readout.querySelector('.ch-sort');
+          if (b) b.focus({ preventScroll: true });
+        }
         // Beside the graph, the readout's column only ever grows: measured
         // when the set of lines changes, never on a mere move.
-        const shape = (ln ? 'ln|' : '') + (two ? 'today|' : '') + rows.map(r => r[2]).join(',');
+        const shape = (ln ? 'ln|' : '') + (two ? 'today|' : '')
+          + rows.map(r => r[2]).sort().join(',');
         if (shape !== readoutShape && wrap.classList.contains('ch-side')) {
           readoutShape = shape;
           readout.style.minWidth = '';
@@ -2848,8 +2874,9 @@ whenSettled(function () {
               }
             });
             const row = key === '' ? null : rowOf(key);
-            return { k, key, share, label: labelOf(key), code: codeOf(key),
-                     twoLine,
+            const newest = points.reduce((v, q) => q[k] ?? v, null);
+            return { k, key, share, newest, twoLine,
+                     label: labelOf(key), code: codeOf(key),
                      color: colourOf(key), drawn: drawn.includes(key),
                      // Below the Total: a row the table keeps in its
                      // footer — or, with no row, a coded part that takes
@@ -2953,18 +2980,54 @@ whenSettled(function () {
         const hideKey = `chart-hide-off:${location.pathname}`;
         try { roHideOff = sessionStorage.getItem(hideKey) === 'on'; }
         catch (e) { /* storage off */ }
-        const hideBtn = bulk('', () => {
-          roHideOff = !roHideOff;
+        // Its words stay put and it lights while on, as Projection
+        // does, and the page's other charts follow a press (user decision
+        // 2026-12-23; until then the words turned to Show unticked).
+        const hideBtn = bulk('Hide unticked', () => {
+          setHide(!roHideOff);
           try { sessionStorage.setItem(hideKey, roHideOff ? 'on' : 'off'); }
           catch (e) { /* storage off: the switch just doesn't persist */ }
-          syncHide();
-          refreshCrosshair();
+          document.dispatchEvent(
+            new CustomEvent('chart-hide-off', { detail: roHideOff }));
         });
         const syncHide = () => {
-          hideBtn.textContent = roHideOff ? 'Show unticked' : 'Hide unticked';
           hideBtn.setAttribute('aria-pressed', String(roHideOff));
         };
+        const setHide = on => {
+          if (on === roHideOff) return;
+          roHideOff = on;
+          syncHide();
+          refreshCrosshair();
+        };
+        document.addEventListener('chart-hide-off', e => setHide(e.detail));
         syncHide();
+        // Largest first (user decision 2026-12-23): the readout's parts by
+        // size, the Total and the footer's rows still last. Its mark is in
+        // the readout's heading (renderReadout). A reading preference, so
+        // unlike the two above it is ONE setting for every stats page,
+        // kept in localStorage; the page's other charts and other open
+        // tabs follow a press.
+        const orderKey = 'chart-readout-largest';
+        const setLargest = on => {
+          if (on === roLargest) return;
+          roLargest = on;
+          refreshCrosshair();
+        };
+        readout.addEventListener('click', e => {
+          if (!e.target.closest('.ch-sort')) return;
+          setLargest(!roLargest);
+          try { localStorage.setItem(orderKey, roLargest ? 'on' : 'off'); }
+          catch (e) { /* storage off: the order just doesn't persist */ }
+          document.dispatchEvent(
+            new CustomEvent('chart-readout-order', { detail: roLargest }));
+        });
+        try { roLargest = localStorage.getItem(orderKey) === 'on'; }
+        catch (e) { /* storage off */ }
+        document.addEventListener('chart-readout-order',
+          e => setLargest(e.detail));
+        window.addEventListener('storage', e => {
+          if (e.key === orderKey) setLargest(e.newValue === 'on');
+        });
         picker.append(
           bulk('All', () => setChosen(shareSet.size ? sharedParts()
             : Object.keys(series).filter(listed))),
