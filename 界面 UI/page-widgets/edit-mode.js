@@ -453,7 +453,9 @@ export function closePopover() {
 // `refresh`, rebuilds its content from what was saved.
 // The float is docs.css's `.row-float` (the Death Plan's own rule
 // until 2026-12-19, so Sourcing's took a column and pushed its row).
-// Callers: Death Plan's lists, Procurement's Sourcing.
+// `yes` names what ✕ does where that is not deleting (the PC Guide's
+// "Take off": a step off one system, 2026-12-22).
+// Callers: Death Plan's lists, Procurement's Sourcing, the PC Guide.
 let rowPanelFor = null;
 
 const rowMoreButton = (id) => [...document.querySelectorAll('.row-more')]
@@ -463,6 +465,7 @@ const rowMoreButton = (id) => [...document.querySelectorAll('.row-more')]
 export function rowControls(id, {
   more = null, question = 'Delete this?', onDelete = () => {},
   onKeep = () => {}, refresh = false, moreTitle = 'More fields',
+  yes = 'Delete',
 } = {}) {
   const ctrl = document.createElement('span');
   ctrl.className = 'li-controls row-controls row-float';
@@ -487,8 +490,8 @@ export function rowControls(id, {
     m.rowPanel = { build: more, refresh };
     ctrl.appendChild(m);
   }
-  const del = btn('✕', 'Delete', () => confirmInline(ctrl, question,
-    { onYes: onDelete, onNo: onKeep }));
+  const del = btn('✕', yes, () => confirmInline(ctrl, question,
+    { yes, onYes: onDelete, onNo: onKeep }));
   del.classList.add('del');
   ctrl.appendChild(del);
   return ctrl;
