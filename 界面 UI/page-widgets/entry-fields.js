@@ -16,7 +16,8 @@
 //
 // FIELDS is the page's: [{ key, label, list?, options?, required?,
 // unsure? }], in the order the file writes them. `list`, several values,
-// typed with commas between; `options`, a choice of these; `required`,
+// typed with commas between; `options`, a choice of these, each a
+// value or [value, its label], '' for none; `required`,
 // never empty; `unsure`, the field has a "?" box, kept in the entry's
 // own list NOT_SURE. `d` is changed as it is edited, so a redraw shows
 // it; `changes()` is {uuid: {key: value, or null when it was emptied}}.
@@ -56,7 +57,8 @@ export function entryFields({ onChange = () => {} } = {}) {
     row.className = 'entry-field';
     const box = document.createElement(f.options ? 'select' : 'input');
     if (f.options) {
-      box.append(...f.options.map((o) => new Option(o, o)));
+      box.append(...f.options.map((o) => (Array.isArray(o)
+        ? new Option(o[1], o[0]) : new Option(o, o))));
     } else {
       box.type = 'text';
       box.autocomplete = 'off';

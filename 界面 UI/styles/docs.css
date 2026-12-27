@@ -226,7 +226,7 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
    to have the same style"): a card's name on any page wears `.li-title`
    rather than a weight or size of its own — a heading-sized card title
    (Gatherings, Visits, Intentions) and a page's own name class
-   (Household Inventory, Procurement, People Ledger…) took it that day. */
+   (Household Inventory, Procurement, Friend Book…) took it that day. */
 .li-title { display: block; font-weight: 600; }
 /* A TITLE'S TWIN IS TITLE, NOT NOTE (user decision 2026-12-10, the
    Death Plan's bilingual titles): the text's colour, not muted, so the

@@ -545,13 +545,13 @@ export function popFields(rows) {
 }
 
 // ＋ AN ADD ROW (user decision 2026-12-19: "is there SSOT?" — Sourcing,
-// the People Ledger and Styling each drew their own, three widths and
+// the Friend Book and Styling each drew their own, three widths and
 // three gaps): ＋, the page's fields, then one button, as a form, so
 // Enter in any field adds. The fields stretch and the button keeps one
 // width on every row, so two add rows one under the other line up
 // (docs.css `.add-form`). A pair of names is ONE field here: pass the
 // `editablePair` box. The page owns what Add writes (`onAdd`).
-// Callers: Procurement's Sourcing, the People Ledger, Styling.
+// Callers: Procurement's Sourcing, the Friend Book, Styling.
 
 /** An add row: ＋, `fields`, then a `label` button; `onAdd()` on submit. */
 export function addRow(fields, onAdd, { label = 'Add', title = '' } = {}) {
