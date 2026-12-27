@@ -824,3 +824,13 @@ h2.section-title > .section-chevron { bottom: 0.3rem; }
                        cursor: pointer; font-size: 0.85rem; padding: 0 0.2rem; }
 .link-btn:hover, .add-link:hover { color: var(--accent); }
 .link-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ---- A box in a card ----
+   What sits INSIDE the thing a card is about: a drive in its PC (user
+   decision 2026-12-27, the Digital Register). The page's own grey, set
+   into the card's white. An entry in it is a row like the card's, its
+   number in place of a bullet. */
+.in-card { background: var(--bg); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.35rem 0.6rem; }
+ul.in-card { margin: 0.45rem 0 0.1rem; list-style: none; }
+section li.entry-grid:has(> .entry-num)::before { content: none; }

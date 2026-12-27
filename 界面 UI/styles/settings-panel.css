@@ -25,6 +25,11 @@
 .edit-popover label.pick { display: block; padding: 0.1rem 0; }
 .edit-popover .picks-group { display: block; font-weight: 600;
   margin-top: 0.3rem; }
+/* One field of an entry (entry-fields.js), and its "?" box. */
+.entry-field { display: flex; align-items: center; gap: 0.5rem; }
+.entry-field > input, .entry-field > select { flex: 1; min-width: 0; }
+.entry-field > label { display: flex; align-items: center; gap: 0.2rem;
+  color: var(--muted); }
 /* @end popover */
 
 /* @settings */

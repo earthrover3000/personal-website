@@ -461,11 +461,12 @@ let rowPanelFor = null;
 const rowMoreButton = (id) => [...document.querySelectorAll('.row-more')]
   .find((b) => b.dataset.panelFor === id);
 
-/** A row's ✕ (and ⋯ when `more` builds a panel), as one `.li-controls`. */
+/** A row's ✕ (and ⋯ when `more` builds a panel), as one `.li-controls`.
+ *  `remove: false` for a row that is edited but not deleted here. */
 export function rowControls(id, {
   more = null, question = 'Delete this?', onDelete = () => {},
   onKeep = () => {}, refresh = false, moreTitle = 'More fields',
-  yes = 'Delete',
+  yes = 'Delete', remove = true,
 } = {}) {
   const ctrl = document.createElement('span');
   ctrl.className = 'li-controls row-controls row-float';
@@ -490,6 +491,7 @@ export function rowControls(id, {
     m.rowPanel = { build: more, refresh };
     ctrl.appendChild(m);
   }
+  if (!remove) return ctrl;
   const del = btn('✕', yes, () => confirmInline(ctrl, question,
     { yes, onYes: onDelete, onNo: onKeep }));
   del.classList.add('del');

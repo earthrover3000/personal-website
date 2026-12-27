@@ -56,7 +56,11 @@ export function keepScroll() {
 
   return () => {
     if (!held) return;
-    if (back && !moved) window.scrollTo({ top: saved.y, behavior: 'instant' });
+    if (back && !moved) {
+      window.scrollTo({ top: saved.y, behavior: 'instant' });
+      // The page may go on growing: keep-place.js holds it there.
+      if (window.holdPlace) window.holdPlace(saved.y);
+    }
     held = false;
     keep();
   };

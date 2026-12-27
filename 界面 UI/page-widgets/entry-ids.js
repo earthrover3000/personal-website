@@ -20,6 +20,7 @@
 // are served over plain http on the LAN, where randomUUID does not exist.
 
 (function () {
+  if (window.EntryIds) return;   // the page and its frame both loaded it
   const KEY = 'uuid';
   const ADDED = 'added';
   const SHORT = 8;
@@ -70,6 +71,42 @@
     s.title = id + (addedLabel(added) ? '\n' + addedLabel(added) : '');
     s.setAttribute('contenteditable', 'false');
     return s;
+  }
+
+  /** A card row's labels (docs.css `li.entry-grid`): its number ('' on a
+   *  page that lets `numberRows` count), then its entry's uuid. Every Card list draws them with this (user
+   *  decision 2026-12-27: one uuid system for the page style). */
+  function rowLabels(number, item) {
+    const n = document.createElement('span');
+    n.className = 'entry-num';
+    n.textContent = number;
+    return item && item[KEY]
+      ? [n, idLabel(item[KEY], 'uid', item[ADDED])] : [n];
+  }
+
+  // A ROW'S NUMBER IS ITS PLACE, ALWAYS (user decision 2026-12-27: "the
+  // numbering should always be automatically ordered, this should SSOT
+  // into the page style"). The page says only what a list's numbers start
+  // with, `data-num="P.C."` on the list or anything around it, and draws
+  // no number: this counts the rows under each start, down the page, and
+  // again whenever a row is added, dropped elsewhere or taken away. Two
+  // lists with one start are one count (the drives in several PCs). A row
+  // inside a row, with no start nearer, goes on from its number: P.D.3.1.
+  // A plan page numbers its own the same way, by section (plan-chrome).
+  function numberRows() {
+    const count = new Map();
+    const given = new Map();
+    for (const li of document.querySelectorAll('[data-num] li.entry-grid')) {
+      const n = li.querySelector(':scope > .entry-num');
+      if (!n) continue;
+      const from = li.parentElement.closest('[data-num], li.entry-grid');
+      const start = from.dataset.num != null ? from.dataset.num
+        : given.get(from) || '';
+      count.set(start, (count.get(start) || 0) + 1);
+      const text = `${start}${count.get(start)}.`;
+      given.set(li, text);
+      if (n.textContent !== text) n.textContent = text;
+    }
   }
 
   // ONE NUMBER COLUMN PER PAGE (user decision 2026-10-25): an entry row's
@@ -125,7 +162,11 @@
         && (r.target === gauge || gauge.contains(r.target)))) return;
     if (queued) return;
     queued = true;
-    setTimeout(() => { queued = false; fitNumbers(); }, 0);
+    setTimeout(() => {
+      numberRows();
+      fitNumbers();
+      queued = false;
+    }, 0);
   }
   function start() {
     new MutationObserver(refit).observe(document.body,
@@ -136,6 +177,6 @@
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);
 
-  window.EntryIds = { KEY, ADDED, SHORT, newId, short, idLabel, today,
-                      addedLabel, fitNumbers };
+  window.EntryIds = { KEY, ADDED, SHORT, newId, short, idLabel, rowLabels,
+                      today, addedLabel, numberRows, fitNumbers };
 })();

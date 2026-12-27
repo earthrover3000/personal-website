@@ -25,6 +25,7 @@
 
 export const CONTROLS = {
   edit:       { glyph: '✏️', text: 'Edit' },
+  legend:     { glyph: '❖', text: 'Legend' },
   editing:    { glyph: '✏️', text: 'Editing…' },
   save:       { glyph: '💾', text: 'Save to file' },  // not-identity
   commit:     { glyph: '💾', text: 'Save' },  // not-identity

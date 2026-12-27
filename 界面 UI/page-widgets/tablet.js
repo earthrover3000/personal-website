@@ -12,18 +12,20 @@
      · framed.js     — into the shared outer frame (frame.html), so a
                        reload keeps full screen;
      · theme-init.js — the reader's own Dark / Light / auto;
+     · keep-place.js — F5 comes back to the same place;
      · sun-theme.js  — auto is dark from sunset to sunrise, as the Hub;
      · version-check — reloads when a push changes what the page reads
                        (/board-data/page-version?surface=<key>, pushed by
                        the board feed's `version` topic);
      · "updated … ago" — the version's time, relative-time.js's words;
      · ↗️ full screen  — fullscreen.js, on the trail line's right end.
-   The first three are written in place (blocking, before first paint);
+   The first four are written in place (blocking, before first paint);
    the rest are added once the page is parsed. The KIT below is read by
    surfaces too, to open these files to the network: keep it the list of
    every file this script loads. */
 (function () {
-  var KIT = ['framed.js', 'frame.html', 'theme-init.js', 'sun-theme.js',
+  var KIT = ['framed.js', 'frame.html', 'theme-init.js', 'keep-place.js',
+             'sun-theme.js',
              'version-check.js', 'fullscreen.js', 'relative-time.js',
              'relative-time-loader.js'];
   var me = document.currentScript;
@@ -31,7 +33,8 @@
   var at = function (f) { return new URL(f, me.src).href; };
   var surface = me.getAttribute('data-surface') || '';
   // Blocking, in order, before first paint.
-  ['framed.js', 'theme-init.js', 'sun-theme.js'].forEach(function (f) {
+  ['framed.js', 'theme-init.js', 'keep-place.js',
+   'sun-theme.js'].forEach(function (f) {
     document.write('<script src="' + at(f) + '"><\/script>');
   });
   function add(f, attrs) {
