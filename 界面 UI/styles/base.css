@@ -110,10 +110,10 @@
   --head-gap: 0.6rem;
   --head-end: 0.8rem;
   /* THE SURFACE COLOURS (user decision 2026-12-19: one palette for the
-     web pages and the apps): --bg, --surface, --border, --text and --muted
-     are react-shell/src/surfaces.json's ground, surface, border, text and
-     muted — the Atlas's letterbox, canvas, borders and type. A stylesheet
-     cannot read the JSON, so the values are repeated here and Origin's
+     web pages and the apps): --bg, --surface, --border, --text, --muted
+     and --accent are react-shell/src/surfaces.json's ground, surface,
+     border, text, muted and accent — the Atlas's letterbox, canvas,
+     borders and type. A stylesheet cannot read the JSON, so the values are repeated here and Origin's
      html_shell_check compares the two: change the JSON, then these. */
   --bg:      light-dark(#f2f2f2, #0f0f0f);
   --surface: light-dark(#ffffff, #1a1a1a);

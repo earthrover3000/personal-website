@@ -50,23 +50,30 @@
 //   selector): Procurement's Delivery cards (2026-12-09), dragged between
 //   the stage cells of their row, under ✏ Edit only.
 //
-// THE LOOK IS docs.css's, never this file's ("SSOT the style", same day):
-// its "Editing: drag handles" block styles the grip (`.drag-handle`), the
-// copy under the pointer (`.drag-ghost`) and the gap (`.drop-gap`). The
+// A REACT APP uses react-shell's `useRowDrag` instead: the same grip, copy
+// and gap, but React redraws the list where this file moves its elements.
+// What they share is drag-track.js.
+//
+// THE LOOK IS styles/drag.css's, never this file's ("SSOT the style", same
+// day; docs.css @imports it): the grip (`.drag-handle`), the copy under the
+// pointer (`.drag-ghost`) and the gap (`.drop-gap`). The
 // plan pages (plan-chrome.js) drag with this module since 2026-10-24, in
 // place of the mouse-only drag they had had since 2026-07.
 //
 // Pointer events, not the HTML drag-and-drop API: they behave the same for
 // a mouse, a pen and a finger, and that API does not fire on touch screens.
 
-/** The grip to put in an item: docs.css's ⠇, as a button so it can take
+import {
+  GRIP_GLYPH, GRIP_LABEL, keyStep, landingIndex, placeGhost, trackDrag,
+} from './drag-track.js';
+
+/** The grip to put in an item: drag.css's ⠇, as a button so it can take
  *  focus. */
-export function dragHandle(
-  label = 'Drag to reorder (or focus and use ↑ ↓)') {
+export function dragHandle(label = GRIP_LABEL) {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'drag-handle';
-  b.textContent = '⠇';
+  b.textContent = GRIP_GLYPH;
   b.title = label;
   b.setAttribute('aria-label', label);
   // Inside a <summary> a click would also open or close the fold.
@@ -89,7 +96,7 @@ export function dragOrder(container, opts) {
               always: true, handle: '.drag-handle', ...opts };
   const first = !container.__dragOrder;
   container.__dragOrder = o;
-  if (o.always) container.classList.add('drag-order');  // grips (docs.css)
+  if (o.always) container.classList.add('drag-order');  // grips (drag.css)
   if (o.group) container.dataset.dragGroup = o.group;
   if (first) listen(container);
 }
@@ -167,10 +174,8 @@ function listen(container) {
     const placeGap = (x, y) => {
       const c = containerAt(targets, x, y) || gap.parentNode;
       const others = itemsOf(c).filter((n) => n !== item);
-      const next = others.find((n) => {
-        const r = n.getBoundingClientRect();
-        return y < r.top + r.height / 2;
-      });
+      const next = others[landingIndex(
+        others.map((n) => n.getBoundingClientRect()), y)];
       if (next) {
         if (gap.nextElementSibling !== next) c.insertBefore(gap, next);
       } else if (others.length) {
@@ -193,28 +198,18 @@ function listen(container) {
       item.before(gap);
       item.hidden = true;
       item.style.display = 'none';         // even where CSS sets display
-      document.body.style.userSelect = 'none';
-      document.body.style.cursor = 'grabbing';
     };
-    const move = (e) => {
-      if (!ghost) lift();
-      ghost.style.left = (e.clientX + 14) + 'px';
-      ghost.style.top = (e.clientY - 10) + 'px';
-      placeGap(e.clientX, e.clientY);
+    const move = (x, y) => {
+      placeGhost(ghost, x, y);
+      placeGap(x, y);
     };
-    const finish = (drop) => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', cancel);
-      if (!ghost) return;
+    const end = (drop) => {
       ghost.remove();
       const to = drop ? gap.parentNode : container;
       if (drop) gap.before(item);
       gap.remove();
       item.hidden = false;
       item.style.display = '';
-      document.body.style.userSelect = '';
-      document.body.style.cursor = '';
       const changed = to !== container
         || !same(itemsOf(to), before.get(to));
       if (changed && to.__dragOrder.onDrop) {
@@ -222,11 +217,7 @@ function listen(container) {
           from: container, to, keyboard: false });
       }
     };
-    const up = () => finish(true);
-    const cancel = () => finish(false);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', cancel);
+    trackDrag({ lift, move, end });
   });
 
   container.addEventListener('keydown', (ev) => {
@@ -238,8 +229,8 @@ function listen(container) {
     ev.stopPropagation();
     const list = itemsOf(container);
     const from = list.indexOf(hit.item);
-    const to = from + (ev.key === 'ArrowUp' ? -1 : 1);
-    if (to < 0 || to >= list.length) return;
+    const to = keyStep(ev.key, from, list.length);
+    if (to === null) return;
     if (to < from) container.insertBefore(hit.item, list[to]);
     else list[to].after(hit.item);
     hit.g.focus();

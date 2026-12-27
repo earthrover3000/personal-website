@@ -3,6 +3,7 @@
    .container live there. This file owns the docs-specific
    surfaces: TOC, content sections, tables, edit-mode controls. */
 @import url("settings-panel.css");
+@import url("drag.css");
 
 /* ---- Doc-specific theme tokens (status-pill tag colours) ----
    Each pair via light-dark(light, dark); follows `color-scheme` (set on :root
@@ -400,47 +401,10 @@ section li.stage-later { --stage-color: var(--tag-yellow-text); }
 .check { color: #7ecb7e; margin-right: 0.3rem; }
 .cross { color: #f5857e; margin-right: 0.3rem; }
 
-/* ---- Editing: drag handles & controls ---- */
-.drag-handle { visibility: hidden; cursor: grab; color: var(--muted); margin-right: 0.4rem; user-select: none; font-size: 0.85em; }
-.drag-handle:active { cursor: grabbing; }
-.editing .drag-handle { visibility: visible; }
+/* ---- Editing: drag handles & controls ----
+   The grip, the copy under the pointer and the gap are drag.css's. */
 .editing section li > .tag { cursor: pointer; }
-/* The shelf's drag-order.js (2026-10-24) — the drag every new list uses —
-   wears this same grip and ghost. A list that is always reorderable
-   (`.drag-order`) shows its grips without an editing mode. Its grip is a
-   <button>, so it can take focus: plain, and a finger's drag on it stays a
-   drag rather than a scroll. While an item is dragged the list opens a GAP
-   its size where it will land (`.drop-gap`, user decision same day: "show
-   where I was gonna drop it"), rather than drawing a line. */
-.drag-order .drag-handle { visibility: visible; }
-button.drag-handle { background: none; border: 0; padding: 0;
-  font-family: inherit; line-height: 1; touch-action: none; }
-.drag-order .drag-handle:hover,
-.drag-order .drag-handle:focus-visible { color: var(--accent); }
-.drop-gap { list-style: none; box-sizing: border-box; margin: 2px 0;
-  border: 2px dashed var(--accent); border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .editing section > ul:empty { min-height: 1.5rem; }
-.drag-ghost {
-  position: fixed;
-  pointer-events: none;
-  z-index: 9999;
-  background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  padding: 0.3rem 0.7rem;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
-  opacity: 0.92;
-  max-width: 480px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 0.9em;
-  transform: rotate(1.5deg);
-  transition: transform 0.1s;
-  list-style: none;
-}
-.drag-ghost .li-controls, .drag-ghost .drag-handle { display: none; }
 
 /* ---- Filter bar ---- */
 .filter-bar { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; }
