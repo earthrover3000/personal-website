@@ -447,6 +447,9 @@ whenSettled(function () {
       // ZERO fits too, but always with 0 on the axis: a difference, which
       // may go below it.
       const fitAxis = !!svg.dataset.chartFit;
+      let level = null;                      // {value, label}, or none
+      try { level = JSON.parse(svg.dataset.chartLevel || 'null'); }
+      catch (e) { /* no level */ }
       const fitZero = svg.dataset.chartFit === 'zero';
       const noTotal = svg.dataset.chartNoTotal === '1';
       // One formatter per decimal count, made once: toLocaleString builds
@@ -584,9 +587,13 @@ whenSettled(function () {
       // start; null on today's, which so moves on with the date; `span`,
       // whether it is zoomed. Kept when the reader changes it, never on
       // loading: a graph waiting its turn would keep its own over theirs.
-      const winKey = `chart-window:${location.pathname}:`
-        + (svg.closest('[data-chart-alts]') ? 'alts' : chartIdx);
-      const keptWin = { year: null, zoom: null, span: false };
+      // `pin`, the selected date, goes with it (user decision, same day).
+      // A page's second set of graphs taking turns keeps its own.
+      const altsAt = [...document.querySelectorAll('[data-chart-alts]')]
+        .indexOf(svg.closest('[data-chart-alts]'));
+      const keptAs = altsAt < 0 ? chartIdx : `alts${altsAt || ''}`;
+      const winKey = `chart-window:${location.pathname}:${keptAs}`;
+      const keptWin = { year: null, zoom: null, span: false, pin: null };
       try {
         Object.assign(keptWin, JSON.parse(sessionStorage.getItem(winKey)));
       } catch (e) { /* storage off: today's window */ }
@@ -595,6 +602,7 @@ whenSettled(function () {
       });
       const keepWin = () => {
         keptWin.span = zoomOn();
+        keptWin.pin = isNaN(pinMs) ? null : pinMs;
         keptWin.year = yearIdx === openIdx ? null : yr && yr.name;
         // Not before the blocks are here: Zoom has no place yet.
         if (zoomBlocks.length) {
@@ -997,6 +1005,7 @@ whenSettled(function () {
         if (back && back.startMs < domainMaxMs && back.t > domainMinMs) {
           totals.push(projAt(back, Math.max(back.startMs, domainMinMs)));
         }
+        if (level && !shareOn()) totals.push(level.value);
         wordVals = idx.map(i => points[i].words).filter(v => v != null);
         lnLines = lnBounds(totals, logFloor);
         lnWords = wordVals.length
@@ -1235,12 +1244,113 @@ whenSettled(function () {
       let single = { key: '', color: '' };
       const drawnLines = () => emptyChart ? [] : overlayKeys.length
         ? overlayInfo.map((o, n) => ({ key: o.key, color: o.color,
-          k: overlayKeys[n], path: overlayPaths[n] }))
-        : [{ ...single, k: 'total', path: linesPath }];
+          name: o.code || o.label, k: overlayKeys[n],
+          path: overlayPaths[n] }))
+        : [{ ...single, name: 'There', k: 'total', path: linesPath }];
       // The newest note on a series by the moment ms, for the readout.
       const noteAt = (key, ms) =>
         notes.find(n => n.key === key && !n.wait && n.ms <= ms);
+      // The level the lines are read against (chart.py `level`): a flat line
+      // across the plot, named above its right end, where the days ahead
+      // leave room. With a `unit`, HOW FAR EACH LINE IS FROM IT is drawn
+      // too (user decision 2026-12-28: "show the difference in the graph"):
+      // a bar in the line's colour from its newest reading up to the level,
+      // the distance beside it, one bar after another to the right; a line
+      // already there is named over the level with the day it got there.
+      const levelLayer = document.createElementNS(SVGNS, 'g');
+      levelLayer.setAttribute('class', 'level-layer');
+      svg.appendChild(levelLayer);
+      let levelBoxes = [];
+      function placeLevel(y) {
+        levelLayer.replaceChildren();
+        levelBoxes = [];
+        if (!level || shareOn()) return;
+        const at = y(level.value), right = padL + chartW;
+        if (!(at >= padT - 0.5 && at <= padT + chartH + 0.5)) return;
+        const rule = (x1, y1, x2, y2, color, cls) => {
+          const el = document.createElementNS(SVGNS, 'line');
+          for (const [k, v] of Object.entries({ x1, y1, x2, y2 })) {
+            el.setAttribute(k, v.toFixed(1));
+          }
+          if (cls) el.setAttribute('class', cls);
+          if (color) el.style.stroke = color;
+          levelLayer.append(el);
+          levelBoxes.push([Math.min(x1, x2), Math.min(y1, y2),
+                           Math.max(x1, x2), Math.max(y1, y2)]);
+        };
+        // Answers its width. Hidden, a chart measures nothing: then by its
+        // letters.
+        const write = (words, x, ty, end) => {
+          const el = document.createElementNS(SVGNS, 'text');
+          el.setAttribute('x', x.toFixed(1));
+          el.setAttribute('y', ty.toFixed(1));
+          if (end) el.setAttribute('text-anchor', 'end');
+          el.textContent = words;
+          levelLayer.append(el);
+          const wide = el.getComputedTextLength() || 5.6 * words.length;
+          const a = end ? x - wide : x;
+          levelBoxes.push([a, ty - 8, a + wide, ty + 1]);
+          return wide;
+        };
+        rule(padL, at, right, at);
+        write(level.label, right - 4, at - 5, true);
+        if (!level.unit) return;
+        const short = [];
+        let over = at - 5;
+        for (const l of drawnLines()) {
+          let last = -1, met = -1;
+          points.forEach((p, i) => {
+            if (p[l.k] == null) return;
+            last = i;
+            if (met < 0 && p[l.k] >= level.value) met = i;
+          });
+          if (last < 0) continue;
+          if (met >= 0) {
+            const day = points[met].ts.slice(0, 10);
+            over -= 12;
+            // Without the "since" where that would run into the line's end.
+            const said = `${l.name} since ${day}`;
+            const fits = right - 8 - 5.6 * said.length
+              > xForMs(+dates[last]);
+            write(fits ? said : `${l.name} ${day}`, right - 4, over, true);
+          } else if (+dates[last] >= domainMinMs
+                     && +dates[last] < domainMaxMs) {
+            const left = level.value - points[last][l.k];
+            // Never "0.0" for a line still short of it.
+            const least = unitScale / 10 ** decimals;
+            short.push({ x: xForMs(+dates[last]), y: y(points[last][l.k]),
+                         color: l.color,
+                         by: (left < least / 2 ? '<' : '')
+                           + fmtNum(Math.max(left, least / 2), decimals) });
+          }
+        }
+        // The unit goes where the days ahead are too few to hold it.
+        const step = (words) => 18 + 5.6 * words.length;
+        const need = short.reduce(
+          (sum, s) => sum + step(`${s.by} ${level.unit}`), 0);
+        const unit = short.length && short[0].x + need <= right
+          ? ` ${level.unit}` : '';
+        // The nearest line first, so no bar crosses another's number.
+        short.sort((a, b) => a.y - b.y);
+        let x = short.length ? short[0].x : 0;
+        for (const s of short) {
+          x += 9;
+          if (s.y > padT + chartH || x > right - 4) continue;
+          rule(s.x, s.y, x + 3, s.y, s.color, 'level-foot');
+          rule(x, s.y, x, at, s.color, 'level-gap');
+          // Beside the bar's middle; under the level where it is short.
+          const mid = Math.max((s.y + at) / 2 + 3, at + 11);
+          x += 5 + write(s.by + unit, x + 5, mid);
+        }
+      }
+      svg.chartApi.setLevel = to => {
+        level = to;
+        measure();
+        redraw(currentMode());
+        onWidth();
+      };
       function placeNotes(y) {
+        placeLevel(y);
         noteLayer.replaceChildren();
         const add = (tag, attrs, text) => {
           const el = document.createElementNS(SVGNS, tag);
@@ -1259,6 +1369,7 @@ whenSettled(function () {
         // line drawn, as the box it fills.
         const inked = markEls.filter(m => m.g.style.display !== 'none')
           .map(m => +m.line.getAttribute('x1')).map(x => [x, padT, x, foot]);
+        inked.push(...levelBoxes);
         for (const line of drawnLines()) {
           let last = null;
           points.forEach((p, i) => {
@@ -2585,7 +2696,7 @@ whenSettled(function () {
       // pointer reads as usual; a window with it brings it back. `pinned`:
       // it is on screen.
       let pinned = false;
-      let pinMs = NaN;
+      let pinMs = keptWin.pin ?? NaN;
       const setPinned = on => {
         pinned = on;
         chLayer.classList.toggle('pinned', on);
@@ -2595,6 +2706,7 @@ whenSettled(function () {
           : !isNaN(activeProj) ? activeProj
           : activeIdx >= 0 ? +dates[activeIdx] : NaN;
         setPinned(!isNaN(pinMs));
+        keepWin();
       };
       // Draws the pin where it is now; false where it cannot be.
       function holdPin() {
@@ -2727,6 +2839,7 @@ whenSettled(function () {
         if (!pinned) return;
         evt.preventDefault();
         pinMs = NaN;
+        keepWin();
         restCrosshair();
       });
       pinColumns();
@@ -2744,7 +2857,11 @@ whenSettled(function () {
       onWidth = refreshCrosshair;
       // For the alternates switch: the pin goes along to the next graph.
       svg.chartApi.getPin = () => pinMs;
-      svg.chartApi.setPin = ms => { pinMs = ms; refreshCrosshair(); };
+      svg.chartApi.setPin = ms => {
+        pinMs = ms;
+        refreshCrosshair();
+        keepWin();
+      };
       ctlGroup('chart-scale').forEach(radio => {
         radio.addEventListener('change', refreshCrosshair);
       });
@@ -3040,9 +3157,7 @@ whenSettled(function () {
         // live render replacing the baked page — redraws the same lines.
         // Charts that take turns in one place (data-chart-alts, below) keep
         // ONE choice between them, so a switch or a reload keeps the lines.
-        const choiceKey = svg.closest('[data-chart-alts]')
-          ? `chart-choice:${location.pathname}:alts`
-          : `chart-choice:${location.pathname}:${chartIdx}`;
+        const choiceKey = `chart-choice:${location.pathname}:${keptAs}`;
         const saveChoice = () => {
           try { sessionStorage.setItem(choiceKey, JSON.stringify(chosen)); }
           catch (e) { /* storage off: the choice just doesn't persist */ }
@@ -3125,6 +3240,15 @@ whenSettled(function () {
           }
           syncChoice();
         }
+        // A page's own control changes what the lines say (Model Progress'
+        // Good enough): `to` as data-chart-series gives them, for the same
+        // snapshots. The ticks, the window and the pin stay.
+        svg.chartApi.setSeries = to => {
+          for (const [key, s] of Object.entries(to)) {
+            if (expanded[key]) expanded[key].total = expand(s.lines);
+          }
+          setChosen(chosen);
+        };
         function syncChoice() {
           const drawn = drawnKeys();
           rows.forEach(r => {

@@ -1007,6 +1007,14 @@ body:has(#mode-whatsnew:checked) #mode-whatsnew-view { display: block; }
   fill-opacity: 0.45;
 }
 /* Names on a line (source_stats.chart `notes`). */
+/* The level the lines are read against (chart.py `level`). */
+.level-layer { pointer-events: none; }
+.level-layer line { stroke: currentColor; stroke-opacity: 0.55; }
+.level-layer .level-gap, .level-layer .level-foot { stroke-opacity: 1; }
+.level-layer .level-gap { stroke-width: 1.5; }
+.level-layer .level-foot { stroke-opacity: 0.5; }
+.level-layer text { font-size: 10px; fill: currentColor;
+  fill-opacity: 0.85; }
 .note-layer { pointer-events: none; }
 .note-layer .note-label {
   font-size: 10px;
