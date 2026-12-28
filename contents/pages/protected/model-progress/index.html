@@ -14,6 +14,7 @@
   <link rel="modulepreload" href="../../../../引擎 Engines/time-ago/time-ago.js">
   <link rel="modulepreload" href="../../../../界面 UI/page-widgets/series-colours.js">
   <link rel="modulepreload" href="../../../../界面 UI/page-widgets/year-window.js">
+  <link rel="modulepreload" href="../../../../界面 UI/page-widgets/view-address.js">
   <link rel="stylesheet" href="../../../../界面 UI/styles/base.css">
   <link rel="stylesheet" href="../../../../界面 UI/styles/docs.css">
   <link rel="stylesheet" href="../../../../界面 UI/styles/stats.css">
@@ -49,26 +50,27 @@
 
 <div class="tab-panel" id="forecast">
 <p><label>Good enough:
-<select class="field" id="good-enough" autocomplete="off"
+<select class="field" id="good-enough" data-address="good-enough"
+autocomplete="off"
 style="max-width: 100%">
-<option value="Claude 2">Claude 2 · 2023-07-11</option>
-<option value="Claude 3 Opus">Claude 3 Opus · 2024-02-29</option>
-<option value="Claude 3.5 Sonnet">Claude 3.5 Sonnet · 2024-06-20</option>
-<option value="Claude 3.5 Sonnet (October 2024)">Claude 3.5 Sonnet (October 2024) · 2024-10-22</option>
-<option value="Claude 3.7 Sonnet">Claude 3.7 Sonnet · 2025-02-24</option>
-<option value="Claude Opus 4">Claude Opus 4 · 2025-05-22</option>
-<option value="Claude Opus 4.1">Claude Opus 4.1 · 2025-08-05</option>
-<option value="Claude Sonnet 4.5">Claude Sonnet 4.5 · 2025-09-29</option>
-<option value="Claude Opus 4.5">Claude Opus 4.5 · 2025-11-24</option>
-<option value="Claude Opus 4.6">Claude Opus 4.6 · 2026-02-05</option>
-<option value="Claude Opus 4.7">Claude Opus 4.7 · 2026-04-16</option>
-<option value="Claude Opus 4.8">Claude Opus 4.8 · 2026-05-28</option>
-<option value="Claude Fable 5">Claude Fable 5 · 2026-06-09</option>
-<option value="Claude Opus 5">Claude Opus 5 · 2026-07-24</option>
-<option value="Claude Fable 5.1">Claude Fable 5.1 · 2026-09-01</option>
-<option value="Claude Opus 5.5" selected>Claude Opus 5.5 · 2026-09-22</option>
-<option value="Claude Fable 5.2">Claude Fable 5.2 · 2026-11-09</option>
-<option value="Claude Opus 5.6">Claude Opus 5.6 · 2026-12-21</option>
+<option value="Claude 2" data-address="claude-2">Claude 2 · 2023-07-11</option>
+<option value="Claude 3 Opus" data-address="claude-3-opus">Claude 3 Opus · 2024-02-29</option>
+<option value="Claude 3.5 Sonnet" data-address="claude-3-5-sonnet">Claude 3.5 Sonnet · 2024-06-20</option>
+<option value="Claude 3.5 Sonnet (October 2024)" data-address="claude-3-5-sonnet-october-2024">Claude 3.5 Sonnet (October 2024) · 2024-10-22</option>
+<option value="Claude 3.7 Sonnet" data-address="claude-3-7-sonnet">Claude 3.7 Sonnet · 2025-02-24</option>
+<option value="Claude Opus 4" data-address="claude-opus-4">Claude Opus 4 · 2025-05-22</option>
+<option value="Claude Opus 4.1" data-address="claude-opus-4-1">Claude Opus 4.1 · 2025-08-05</option>
+<option value="Claude Sonnet 4.5" data-address="claude-sonnet-4-5">Claude Sonnet 4.5 · 2025-09-29</option>
+<option value="Claude Opus 4.5" data-address="claude-opus-4-5">Claude Opus 4.5 · 2025-11-24</option>
+<option value="Claude Opus 4.6" data-address="claude-opus-4-6">Claude Opus 4.6 · 2026-02-05</option>
+<option value="Claude Opus 4.7" data-address="claude-opus-4-7">Claude Opus 4.7 · 2026-04-16</option>
+<option value="Claude Opus 4.8" data-address="claude-opus-4-8">Claude Opus 4.8 · 2026-05-28</option>
+<option value="Claude Fable 5" data-address="claude-fable-5">Claude Fable 5 · 2026-06-09</option>
+<option value="Claude Opus 5" data-address="claude-opus-5">Claude Opus 5 · 2026-07-24</option>
+<option value="Claude Fable 5.1" data-address="claude-fable-5-1">Claude Fable 5.1 · 2026-09-01</option>
+<option value="Claude Opus 5.5" data-address="claude-opus-5-5" selected>Claude Opus 5.5 · 2026-09-22</option>
+<option value="Claude Fable 5.2" data-address="claude-fable-5-2">Claude Fable 5.2 · 2026-11-09</option>
+<option value="Claude Opus 5.6" data-address="claude-opus-5-6">Claude Opus 5.6 · 2026-12-21</option>
 </select></label></p>
 <div data-chart-alts>
 <section id="points-to-go" data-chart-alt="Points to go">
@@ -120,7 +122,7 @@ style="max-width: 100%">
 </div>
 
 <div class="tab-panel" id="leaderboard">
-<div class="view-toggle" role="group" id="scope" aria-label="Which models" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0"><input type="checkbox" id="scope-all" value="all" autocomplete="off" checked><label for="scope-all" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="Strongest" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: var(--text)"></span><span style="display: inline-grid"><span>Strongest</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">Strongest</b></span></label><input type="checkbox" id="scope-claude" value="claude" autocomplete="off"><label for="scope-claude" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="Claude" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#c2603a, #d97a52)"></span><span style="display: inline-grid"><span>Claude</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">Claude</b></span></label><input type="checkbox" id="scope-deepseek" value="deepseek" autocomplete="off"><label for="scope-deepseek" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="DeepSeek" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#3a5fd9, #5b82ea)"></span><span style="display: inline-grid"><span>DeepSeek</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">DeepSeek</b></span></label><input type="checkbox" id="scope-gpu" value="gpu" autocomplete="off"><label for="scope-gpu" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="24GB GPU" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#8a8a8a, #8f8f8f)"></span><span style="display: inline-grid"><span>24GB</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">24GB</b></span></label><input type="checkbox" id="scope-every" value="every" autocomplete="off"><label for="scope-every" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span style="display: inline-grid"><span>All</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">All</b></span></label></div>
+<div class="view-toggle" role="group" id="scope" aria-label="Which models" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1rem 0"><input type="checkbox" id="scope-all" value="all" data-address="strongest" autocomplete="off" checked><label for="scope-all" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="Strongest" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: var(--text)"></span><span style="display: inline-grid"><span>Strongest</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">Strongest</b></span></label><input type="checkbox" id="scope-claude" value="claude" data-address="claude" autocomplete="off"><label for="scope-claude" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="Claude" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#c2603a, #d97a52)"></span><span style="display: inline-grid"><span>Claude</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">Claude</b></span></label><input type="checkbox" id="scope-deepseek" value="deepseek" data-address="deepseek" autocomplete="off"><label for="scope-deepseek" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="DeepSeek" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#3a5fd9, #5b82ea)"></span><span style="display: inline-grid"><span>DeepSeek</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">DeepSeek</b></span></label><input type="checkbox" id="scope-gpu" value="gpu" data-address="24gb" autocomplete="off"><label for="scope-gpu" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span title="24GB GPU" style="display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; margin-right: 0.25rem; background: light-dark(#8a8a8a, #8f8f8f)"></span><span style="display: inline-grid"><span>24GB</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">24GB</b></span></label><input type="checkbox" id="scope-every" value="every" data-address="all" autocomplete="off"><label for="scope-every" style="white-space: nowrap; font-size: clamp(0.76rem, 3vw, 0.88rem); padding-inline: clamp(0.3rem, 1.5vw, 0.7rem)"><span style="display: inline-grid"><span>All</span><b aria-hidden="true" style="height: 0; overflow: hidden; font-weight: 600">All</b></span></label></div>
 <div style="overflow-x: auto"><table class="stats-table" id="ranked" data-default-sort="eci" style="table-layout: fixed; min-width: 27rem" data-default-dir="desc">
 <thead><tr><th class="num" style="width: 4.2rem">#</th><th data-sort="model"><span class="th-label">Model</span></th><th class="num" style="width: 4.6rem" data-sort="eci"><span class="th-label">ECI</span></th><th class="num" style="width: 7.5rem" data-sort="released"><span class="th-label">Released</span></th></tr></thead>
 <tbody>

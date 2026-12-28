@@ -41,6 +41,8 @@ let assignSeriesColours = null;
 let yearMarks = null;
 // Which years there are and the ‹ › switch (year-window.js), loaded with it.
 let yearWindow = null;
+// The pills in the page's address (view-address.js), loaded with them.
+let viewAddress = null;
 function lineColours(expanded) {
   const series = {};
   for (const k of Object.keys(expanded)) series[k] = expanded[k].total;
@@ -3842,7 +3844,10 @@ whenSettled(function () {
       import('./year-window.js')
         .then((m) => { yearWindow = m; })
         .catch(() => { /* not deployed: whole history, no years */ }),
-    ]).then(drawCharts);
+      import('./view-address.js')
+        .then((m) => { viewAddress = m; })
+        .catch(() => { /* not deployed: the pills stay out of it */ }),
+    ]).then(drawCharts).then(() => { if (viewAddress) viewAddress.start(); });
   } else {
     drawCharts();
   }
