@@ -1,5 +1,5 @@
 // year-window — a chart shown one year at a time: which years there are,
-// and the ‹ 2026 › switch that steps them. Read by stats-table.js, every
+// and the 📍 ‹ 2026 › switch that steps them. Read by stats-table.js, every
 // stats chart; its look is stats.css's (`.chart-nav-row`, `.year-nav`).
 // Taken out of stats-table.js on 2026-12-28, for a chart outside it.
 //
@@ -65,11 +65,15 @@ export function yearWindows(marks, { firstDay, today, originMs }) {
            last: Math.min(open + 1, years.length - 1) };
 }
 
-/** The ‹ 2026 › switch: `{ el, set }`. `onStep(-1 | 1)` on an arrow;
- *  `set({ name, startMs, endMs, back, on, unit })` says what is shown,
- *  whether each arrow has anywhere to go, and what the arrows are called
- *  (`unit`, [back, on]; half a year by default). */
-export function yearSwitch(onStep) {
+/** The 📍 ‹ 2026 › switch: `{ el, set }`. `onStep(-1 | 1)` on an arrow,
+ *  `onHome()` on 📍, back to the window with today in it;
+ *  `set({ name, startMs, endMs, back, on, home, unit })` says what is
+ *  shown, whether each arrow has anywhere to go, whether this is today's
+ *  window already (`home`), and what the arrows are called (`unit`,
+ *  [back, on]; half a year by default). 📍 is the atlas's own button for
+ *  this (its ActionZone): square, ahead of the arrows, greyed out when
+ *  there (user decision 2026-12-28). */
+export function yearSwitch(onStep, onHome) {
   const el = document.createElement('div');
   el.className = 'year-nav';
   el.setAttribute('role', 'group');
@@ -84,11 +88,19 @@ export function yearSwitch(onStep) {
     b.addEventListener('click', () => onStep(i ? 1 : -1));
     return b;
   });
+  const pin = document.createElement('button');
+  pin.type = 'button';
+  pin.className = 'year-step year-home';
+  pin.textContent = '📍';
+  pin.title = 'Back to today';
+  pin.setAttribute('aria-label', pin.title);
+  pin.addEventListener('click', () => onHome());
   const label = document.createElement('span');
   label.className = 'year-label';
   label.setAttribute('aria-live', 'polite');
-  el.append(prev, label, next);
-  const set = ({ name, startMs, endMs, back, on, unit = HALF }) => {
+  el.append(pin, prev, label, next);
+  const set = ({ name, startMs, endMs, back, on, home, unit = HALF }) => {
+    pin.disabled = !!home;
     prev.disabled = !back;
     next.disabled = !on;
     prev.setAttribute('aria-label', unit[0]);

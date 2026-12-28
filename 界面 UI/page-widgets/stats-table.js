@@ -577,6 +577,32 @@ whenSettled(function () {
       let yr = years.length ? years[yearIdx] : null;
       // Back to the year that opens, once the arrows are built (below).
       let reopenYear = () => {};
+      let bringPin = () => {};               // likewise
+      // THE WINDOW SURVIVES A RELOAD (user request 2026-12-28), as the
+      // choice of lines does: per page and chart in this tab, one between
+      // graphs that take turns. `year` by name, `zoom` by its first block's
+      // start; null on today's, which so moves on with the date; `span`,
+      // whether it is zoomed. Kept when the reader changes it, never on
+      // loading: a graph waiting its turn would keep its own over theirs.
+      const winKey = `chart-window:${location.pathname}:`
+        + (svg.closest('[data-chart-alts]') ? 'alts' : chartIdx);
+      const keptWin = { year: null, zoom: null, span: false };
+      try {
+        Object.assign(keptWin, JSON.parse(sessionStorage.getItem(winKey)));
+      } catch (e) { /* storage off: today's window */ }
+      ctlGroup('chart-span').forEach(el => {
+        el.checked = el.id.startsWith('span-zoom') === keptWin.span;
+      });
+      const keepWin = () => {
+        keptWin.span = zoomOn();
+        keptWin.year = yearIdx === openIdx ? null : yr && yr.name;
+        // Not before the blocks are here: Zoom has no place yet.
+        if (zoomBlocks.length) {
+          keptWin.zoom = canZoomOn() ? zoomBlocks[zoomPos].startMs : null;
+        }
+        try { sessionStorage.setItem(winKey, JSON.stringify(keptWin)); }
+        catch (e) { /* storage off: the window just doesn't persist */ }
+      };
       // The All projects line BEFORE its first reading (source_stats.chart
       // `projection.back`, user decisions 2026-11-17): from 0 on `zero` to
       // that reading, shown from `from`. Read here, ahead of the forward
@@ -1628,7 +1654,10 @@ whenSettled(function () {
             .map(b => ({ startMs: b.startMs, endMs: b.endMs,
                          label: marks.formatBlockText(b.label) }));
           if (zoomBlocks.length) {
-            zoomPos = Math.max(0, zoomBlocks.length - ZOOM_BLOCKS);
+            const last = Math.max(0, zoomBlocks.length - ZOOM_BLOCKS);
+            const kept = zoomBlocks.findIndex(
+              b => b.startMs === keptWin.zoom);
+            zoomPos = kept < 0 ? last : Math.min(kept, last);
             setZoomPair();
           }
           if (projData && after) {
@@ -2548,14 +2577,50 @@ whenSettled(function () {
       // the pointer moves on, and a click elsewhere moves the pin. A
       // right-click lets go (and is left to the browser's own menu when
       // nothing is pinned). Pinning never changes WHICH lines are drawn; a
-      // change of lines keeps the pin, and its readout follows them. Anything
-      // that rebuilds the time index (year, Snapshots/Days) lets go, through
-      // restCrosshair.
+      // change of lines keeps the pin, and its readout follows them. SO DOES
+      // EVERY PILL (user decision 2026-12-28: "the date selection line should
+      // persist when i toggle the pills"; until then whatever rebuilt the
+      // time index let go): the pin is a moment, `pinMs`, found again after
+      // each rebuild. In a window without it the guide is away and the
+      // pointer reads as usual; a window with it brings it back. `pinned`:
+      // it is on screen.
       let pinned = false;
+      let pinMs = NaN;
       const setPinned = on => {
         pinned = on;
         chLayer.classList.toggle('pinned', on);
       };
+      const pinHere = () => {
+        pinMs = !isNaN(activeFuture) ? activeFuture
+          : !isNaN(activeProj) ? activeProj
+          : activeIdx >= 0 ? +dates[activeIdx] : NaN;
+        setPinned(!isNaN(pinMs));
+      };
+      // Draws the pin where it is now; false where it cannot be.
+      function holdPin() {
+        if (isNaN(pinMs) || pinMs < domainMinMs || pinMs >= domainMaxMs) {
+          setPinned(false);
+          return false;
+        }
+        const last = lastData();
+        if (last && pinMs > last.ms) showFuture(pinMs);
+        else if (projFor(pinMs)) showProjected(pinMs);
+        else {
+          let at = -1;
+          dates.forEach((d, i) => {
+            if (+d < domainMinMs || +d >= domainMaxMs) return;
+            if (at < 0 || Math.abs(+d - pinMs) < Math.abs(+dates[at] - pinMs)) {
+              at = i;
+            }
+          });
+          if (at < 0) { setPinned(false); return false; }
+          showAt(at);
+        }
+        const held = activeIdx >= 0 || !isNaN(activeProj)
+          || !isNaN(activeFuture);
+        setPinned(held);
+        return held;
+      }
       function restCrosshair() {
         activeIdx = -1;
         activeProj = NaN;
@@ -2650,17 +2715,18 @@ whenSettled(function () {
       svg.addEventListener('pointerleave', () => { if (!pinned) restCrosshair(); });
       svg.addEventListener('click', evt => {
         const fut = futureMsAt(evt);
-        if (!isNaN(fut)) { showFuture(fut); setPinned(true); return; }
+        if (!isNaN(fut)) { showFuture(fut); pinHere(); return; }
         const ms = projMsAt(evt);
-        if (!isNaN(ms)) { showProjected(ms); setPinned(true); return; }
+        if (!isNaN(ms)) { showProjected(ms); pinHere(); return; }
         const i = indexAt(evt);
         if (i < 0) return;
         showAt(i);
-        setPinned(true);
+        pinHere();
       });
       svg.addEventListener('contextmenu', evt => {
         if (!pinned) return;
         evt.preventDefault();
+        pinMs = NaN;
         restCrosshair();
       });
       pinColumns();
@@ -2671,10 +2737,14 @@ whenSettled(function () {
       // redraw()/applyVisibility() listeners above, so the paths and visibility
       // are already settled by the time this runs.
       const refreshCrosshair = () =>
-        !isNaN(activeFuture) ? showFuture(activeFuture)
+        holdPin() ? undefined
+          : !isNaN(activeFuture) ? showFuture(activeFuture)
           : !isNaN(activeProj) && projFor(activeProj) ? showProjected(activeProj)
           : activeIdx >= 0 ? showAt(activeIdx) : restCrosshair();
       onWidth = refreshCrosshair;
+      // For the alternates switch: the pin goes along to the next graph.
+      svg.chartApi.getPin = () => pinMs;
+      svg.chartApi.setPin = ms => { pinMs = ms; refreshCrosshair(); };
       ctlGroup('chart-scale').forEach(radio => {
         radio.addEventListener('change', refreshCrosshair);
       });
@@ -3331,7 +3401,8 @@ whenSettled(function () {
       if (yr) {
         // The server's whole-history date labels would mislabel a year.
         svg.querySelectorAll('.x-date-fallback').forEach(el => el.remove());
-        const nav = yearWindow.yearSwitch(d => stepSpan(d));
+        const nav = yearWindow.yearSwitch(d => stepSpan(d),
+                                          () => goHome());
         navRowEl().prepend(nav.el);
 
         function applyYear() {
@@ -3359,12 +3430,15 @@ whenSettled(function () {
             name, startMs: domainMinMs, endMs: domainMaxMs,
             back: z ? canZoomBack() : yearIdx > firstIdx,
             on: z ? canZoomOn() : yearIdx < lastIdx,
+            home: z ? !canZoomOn() : yearIdx === openIdx,
             unit: z ? ['Previous block', 'Next block'] : undefined,
           });
         };
         const stepYear = d => {
           const i = yearIdx + d;
-          if (i >= firstIdx && i <= lastIdx) { yearIdx = i; applyYear(); }
+          if (i >= firstIdx && i <= lastIdx) {
+            yearIdx = i; applyYear(); keepWin();
+          }
         };
         reopenYear = () => { yearIdx = openIdx; yr = years[yearIdx]; applyYear(); };
         const stepZoom = d => {
@@ -3372,9 +3446,57 @@ whenSettled(function () {
           if (zoomBlocks.length) { zoomPos += d; setZoomPair(); }
           else zoomBack -= d;
           applySpan();
+          keepWin();
         };
         const stepSpan = d => (zoomOn() ? stepZoom(d) : stepYear(d));
-        reopenYear();
+        // 📍: the year that opens; zoomed, the blocks Zoom opened on, which
+        // are the furthest on it goes. The other keeps its place.
+        const goHome = () => {
+          if (!zoomOn()) { reopenYear(); keepWin(); return; }
+          if (zoomBlocks.length) {
+            zoomPos = Math.max(0, zoomBlocks.length - ZOOM_BLOCKS);
+            setZoomPair();
+          } else zoomBack = 0;
+          applySpan();
+          keepWin();
+        };
+        const kept = years.findIndex(y => y.name === keptWin.year);
+        yearIdx = kept >= firstIdx && kept <= lastIdx ? kept : openIdx;
+        applyYear();
+        // Year ⇄ Zoom with the pin on screen: the window switched to moves
+        // to hold it, Zoom with its block in the middle.
+        bringPin = () => {
+          if (zoomOn()) {
+            if (!zoomBlocks.length) return;
+            // Past the last block, the last ones: the nearest there are.
+            let i = zoomBlocks.findIndex(b => pinMs < b.endMs);
+            if (i < 0) i = zoomBlocks.length - 1;
+            if (i >= zoomPos && i < zoomPos + ZOOM_BLOCKS) return;
+            zoomPos = Math.max(0, Math.min(
+              i - 1, zoomBlocks.length - ZOOM_BLOCKS));
+            setZoomPair();
+            return;
+          }
+          const holds = y => y.startMs <= pinMs && pinMs < y.endMs;
+          if (holds(years[yearIdx])) return;
+          let to = -1;
+          for (let i = firstIdx; i <= lastIdx; i++) {
+            if (holds(years[i]) && (to < 0
+                || Math.abs(i - yearIdx) < Math.abs(to - yearIdx))) to = i;
+          }
+          if (to >= 0) { yearIdx = to; yr = years[to]; }
+        };
+        // Zoom's place, by its first block's start, for the same switch.
+        svg.chartApi.getZoom = () =>
+          (zoomBlocks[zoomPos] || { startMs: NaN }).startMs;
+        svg.chartApi.setZoom = ms => {
+          const i = zoomBlocks.findIndex(b => b.startMs === ms);
+          if (i < 0 || i === zoomPos) return;
+          zoomPos = i;
+          setZoomPair();
+          if (zoomOn()) applySpan();
+          keepWin();
+        };
         // The year on screen, by name, for the alternates switch: two
         // charts may not start in the same year, so the index won't do.
         svg.chartApi.getYear = () => yr && yr.name;
@@ -3383,6 +3505,7 @@ whenSettled(function () {
           if (i >= firstIdx && i <= lastIdx && i !== yearIdx) {
             yearIdx = i; applyYear();
           }
+          keepWin();
         };
       }
 
@@ -3395,7 +3518,11 @@ whenSettled(function () {
         syncSpanNav();
       }
       ctlGroup('chart-span').forEach(radio => {
-        radio.addEventListener('change', applySpan);
+        radio.addEventListener('change', () => {
+          if (pinned) bringPin();
+          applySpan();
+          keepWin();
+        });
       });
 
       // ── Snapshots / Days ────────────────────────────────────────────────
@@ -3492,6 +3619,10 @@ whenSettled(function () {
         if (keys && api && api.setChoice) api.setChoice(keys);
         const year = oldApi && oldApi.getYear && oldApi.getYear();
         if (year && api && api.setYear) api.setYear(year);
+        const zoom = oldApi && oldApi.getZoom && oldApi.getZoom();
+        if (zoom && api && api.setZoom) api.setZoom(zoom);
+        const pin = oldApi && oldApi.getPin ? oldApi.getPin() : NaN;
+        if (api && api.setPin) api.setPin(pin);
       }
       if (api && api.relayout) api.relayout();
     }

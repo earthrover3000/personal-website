@@ -208,10 +208,10 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
   margin-top: 0; padding-top: 0.5rem;
 }
 /* …and wraps as it will there: until the script moves it, the bar leaves
-   room for the readout's column (about 14.65rem with its gap), so a narrow
+   room for the readout's column (about 16.9rem with its gap), so a narrow
    window's pills do not re-wrap and push the graph down. */
 @media (min-width: 40rem) {
-  .section-heading + .chart-controls { max-width: calc(100% - 14.65rem); }
+  .section-heading + .chart-controls { max-width: calc(100% - 16.9rem); }
 }
 /* Each pill is as wide as its bold self, on or off (render_controls'
    data-t), so a choice restored on load moves no neighbour. */
@@ -271,6 +271,8 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
   outline-offset: 1px;
 }
 .year-step:disabled { opacity: 0.4; cursor: not-allowed; }
+/* 📍, back to today: square, as the atlas's (user decision 2026-12-28). */
+.year-home { width: 1.8rem; padding-left: 0; padding-right: 0; }
 .year-label {
   display: inline-flex;
   flex-direction: column;
@@ -823,7 +825,7 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 .chart-readout .ch-sum.ch-off .ch-code { font-weight: 600; }
 .chart-readout.ch-grid .ch-name {
   grid-column: 1 / -2;
-  white-space: nowrap;
+  white-space: pre;       /* one line, or the lines a note is given */
   padding-left: 0.9rem;   /* the swatch and its margin */
   margin-top: -0.2rem;
   font-size: 0.85em;
