@@ -1904,7 +1904,8 @@ whenSettled(function () {
         // column — the engine's periodDays, printed the way the atlas Blocks
         // view prints its rows: "57d" a known length, "12d+" still running
         // (days so far), "~54d" a projected block. Months carry none:
-        // their lengths are a given. (No Weeks on any chart since
+        // their lengths are a given, so a January has its YEAR there
+        // instead (user decision 2026-12-28), however narrow it is. (No Weeks on any chart since
         // 2026-11-29, user decision: source_stats.chart.)
         const DAYS_UNITS = ['blocks', 'phases'];
         const fmtDays = p => {
@@ -1912,7 +1913,10 @@ whenSettled(function () {
           return r.kind === 'elapsed' ? `${r.days}d+` : r.kind === 'projected' ? `~${r.days}d` : `${r.days}d`;
         };
         const ticksFor = mode => periodsFor(mode).map(p => ({
-          ...p, text: labelFor(p, false), days: DAYS_UNITS.includes(mode) ? fmtDays(p) : '',
+          ...p, text: labelFor(p, false),
+          days: DAYS_UNITS.includes(mode) ? fmtDays(p) : '',
+          year: p.unit === 'months' && p.monthIndex === 0
+            ? String(p.calendarYear) : '',
         }));
         function drawXAxis(mode) {
           const existing = svg.querySelector('.x-axis-layer');
@@ -1950,16 +1954,17 @@ whenSettled(function () {
             // the period is wide enough to hold the text (a three-day phase
             // at the start of the log is not), so counts never collide
             // before the labels above them do.
-            if (t.days) {
+            const under = t.year || t.days;
+            if (under) {
               const visW = xForMs(Math.min(t.endMs, domainMaxMs)) - xForMs(Math.max(t.startMs, domainMinMs));
-              if (visW >= t.days.length * 5 + 6) {
+              if (t.year || visW >= under.length * 5 + 6) {
                 const sub = document.createElementNS(SVGNS, 'text');
                 sub.setAttribute('class', 'x-days');
                 sub.setAttribute('x', clampX(xForMs(t.midMs)).toFixed(1));
                 sub.setAttribute('y', labelY + 10);
                 sub.setAttribute('text-anchor', 'middle'); sub.setAttribute('font-size', '9');
                 sub.setAttribute('fill', 'currentColor'); sub.setAttribute('fill-opacity', '0.65');
-                sub.textContent = t.days;
+                sub.textContent = under;
                 layer.appendChild(sub);
               }
             }
