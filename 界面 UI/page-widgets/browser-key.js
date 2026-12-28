@@ -1,7 +1,7 @@
 // browser-key.js — THE 🗝️ BUTTON, left of 🔓 Unlock on every page that
 // shows values sealed with the browser key (user decisions 2026-11-15;
 // born the Death Plan's, ON THE SHELF since 2026-12-18 when the Master
-// Plan's Epistemology Map took it too — "the lock / password buttons
+// Plan's Sourcing Methodology took it too — "the lock / password buttons
 // should SSOT appear"): set this browser up with the browser key
 // (field_cipher's second key, `ENB[v1,…]`), or forget it. Everything
 // sealed with that key then opens on its own in this browser.

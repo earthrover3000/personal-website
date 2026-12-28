@@ -235,6 +235,16 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
    (a Pipeline stage's description) stays grey. */
 .li-title > .zh:not(.field-detail), .li-title > .en:not(.field-detail) {
   font-weight: 400; color: var(--text); }
+/* A LINK AS A CARD (page-widgets/link-cards.js; Reference Sites' own
+   look until 2026-12-28). The name is a link but a card title first: the
+   title's colour, so a column of cards is not a column of link-blue. Its
+   site and its sister sites follow in grey. */
+.link-cards .li-title a { color: inherit; text-decoration: none; }
+.link-cards .li-title a:hover { color: var(--accent);
+  text-decoration: underline; }
+.link-cards .also, .link-cards .host { font-weight: 400;
+  color: var(--muted); font-size: 0.9em; }
+.link-cards .host.inline-edit { margin-left: 0.3rem; }
 .field-detail { white-space: pre-wrap; margin: 1px 0 0; }
 .li-detail { white-space: pre-wrap; color: var(--muted);
   font-size: 0.88rem; margin: 0.15rem 0 0.3rem; }
