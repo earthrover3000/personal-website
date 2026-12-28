@@ -127,6 +127,11 @@ whenSettled(function () {
       else if (cur) cur.rows.push(r);
     }
   }
+  // A plain list, no sections, that names its order: all its rows sort
+  // together. An outline without sections names none: its rows stay in the
+  // order the page gives them.
+  const loose = !sections.length && table.dataset.defaultSort
+    ? Array.from(tbody.children) : [];
 
   // ---- Collapsible sections + expand/collapse-all ----
   // Click a grey bar to fold/unfold its section. Fold state lives on the
@@ -251,7 +256,7 @@ whenSettled(function () {
     // "Others" rollup (.agg) still sinks to the very bottom; the Total in
     // <tfoot> is untouched by sorting either way.
     const grouped = !groupToggle || groupToggle.checked;
-    const out = [];
+    const out = [...loose].sort(cmpFn);
     if (grouped) {
       for (const s of sections) {
         out.push(s.bar);
@@ -437,9 +442,48 @@ whenSettled(function () {
       // points are raw whole numbers (bytes); what the reader sees is
       // divided by unitScale and shown to `decimals` places. 1 / 0 = as
       // before.
-      const unitScale = +svg.dataset.chartUnitScale || 1;
-      const decimals = +svg.dataset.chartDecimals || 0;
-      const plain = unitScale === 1 && !decimals;
+      let unitScale = +svg.dataset.chartUnitScale || 1;
+      let decimals = +svg.dataset.chartDecimals || 0;
+      let plain = unitScale === 1 && !decimals;
+      // DAYS | BLOCKS | MONTHS (user decision 2026-12-28): a chart whose
+      // values are days (chart.py `in_days`) reads them in longer units
+      // too. A block is the current average, unrounded: the marks engine's,
+      // off the block dates, so it moves as the blocks are redefined. A
+      // month is a solar year / 12. One choice for the page, kept over a
+      // refresh; greyed where the values are not days.
+      const unitKey = `chart-unit:${location.pathname}`;
+      const unitDays = { days: 1, blocks: 0, months: 0 };
+      try {
+        unitDays.months = yearMarks.DAYS_PER_YEAR / 12;
+        unitDays.blocks = yearMarks.computeBlockContext(
+          JSON.parse(svg.dataset.chartBlockBoundaries || '[]'),
+          yearMarks.localTodayDayMs(now)).avgLenFloat;
+      } catch (e) { /* no engine: days alone; no blocks: none of those */ }
+      const unitOf = el => el.id.split('-')[1];
+      const unitOn = () => Object.keys(unitDays)
+        .find(u => unitDays[u] > 0 && isOn(`unit-${u}`)) || 'days';
+      const setUnit = () => {
+        if (!svg.dataset.chartInDays) return;
+        unitScale = unitDays[unitOn()];
+        plain = unitScale === 1;
+        decimals = plain ? 0 : 2;
+      };
+      let unitKept = null;
+      try { unitKept = sessionStorage.getItem(unitKey); }
+      catch (e) { /* storage off: days */ }
+      if (!(unitDays[unitKept] > 0)) unitKept = 'days';
+      const unitSaid = { blocks: 'the current average',
+                         months: 'a solar year / 12' };
+      ctlGroup('chart-unit').forEach(el => {
+        const u = unitOf(el);
+        el.checked = u === unitKept;
+        if (!(unitDays[u] > 0)) el.disabled = true;
+        else if (unitSaid[u] && el.labels[0]) {
+          el.labels[0].title = `1 ${u.slice(0, -1)} = `
+            + `${unitDays[u].toFixed(2)} days, ${unitSaid[u]}`;
+        }
+      });
+      setUnit();
       // Options a page asks for (source_stats.chart, user decision
       // 2026-12-28, Model Progress): FIT, the year's axis fitted to its
       // values as Zoom's is; NO TOTAL, lines that add up to nothing, so
@@ -1670,6 +1714,23 @@ whenSettled(function () {
       }
       ctlGroup('chart-scale').forEach(radio => {
         radio.addEventListener('change', () => redraw(currentMode()));
+      });
+      ctlGroup('chart-unit').forEach(radio => {
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          const base = unitOn();
+          try { sessionStorage.setItem(unitKey, base); }
+          catch (e) { /* storage off: not kept */ }
+          setUnit();
+          reapply();
+          // The page's other charts follow; each then finds none left.
+          document.querySelectorAll(`input[id^="unit-${base}"]`)
+            .forEach(el => {
+              if (el.checked) return;
+              el.checked = true;
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+        });
       });
       [showLines, showWords].forEach(cb => cb && cb.addEventListener('change', applyVisibility));
       if (projCb) projCb.addEventListener('change', () => {
