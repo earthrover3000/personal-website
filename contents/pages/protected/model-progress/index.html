@@ -25,7 +25,7 @@
   <h1>Model Progress<!--CATS-START--><span class="page-cats"><a class="page-cat" href="../category-matrix/" title="Technology" aria-label="Technology">💻</a></span><!--CATS-END--></h1>
   <p class="head-meta">Scores as of 2026-12-28</p>
 
-<p class="tabs" role="tablist"><button type="button" role="tab" data-view="history" data-slug="history">History</button><button type="button" role="tab" data-view="forecast" data-slug="forecast">Forecast</button><button type="button" role="tab" data-view="leaderboard" data-slug="leaderboard">Leaderboard</button></p>
+<p class="tabs" role="tablist"><button type="button" role="tab" data-view="history" data-slug="history">History</button><button type="button" role="tab" data-view="forecast" data-slug="forecast">Forecast</button><button type="button" role="tab" data-view="leaderboard" data-slug="leaderboard">Leaderboard</button><button type="button" role="tab" data-view="frontrunners" data-slug="frontrunners">Frontrunners</button></p>
 <div class="tab-panel" id="history">
 <div data-chart-alts>
 <section id="score" data-chart-alt="Score">
@@ -426,6 +426,18 @@ above to see its models.</p>
 </div>
 <script src="../../../../界面 UI/page-widgets/ranking.js"></script>
 </div>
+
+<div class="tab-panel" id="frontrunners">
+<table class="stats-table compare">
+<thead><tr><td></td><th scope="col"><span class="scope-dot" title="DeepSeek" style="background: light-dark(#3a5fd9, #5b82ea)"></span>Best DeepSeek</th><th scope="col"><span class="scope-dot" title="24GB GPU" style="background: light-dark(#8a8a8a, #8f8f8f)"></span>Best for a 24GB GPU</th></tr></thead>
+<tbody>
+<tr><th scope="row">Model</th><td><a class="quiet-link" href="https://epoch.ai/models/deepseek-v4-1-flash-1017" target="_blank" rel="noopener">DeepSeek V4.1 Flash 1017</a><span class="cell-sub">2026-10-17</span></td><td><a class="quiet-link" href="https://epoch.ai/models/inkling-2-mini" target="_blank" rel="noopener">Inkling 2 Mini</a><span class="cell-sub">2026-11-20</span></td></tr>
+<tr><th scope="row">Maker</th><td>DeepSeek <span lang="zh-Hans" style="white-space:nowrap">深度求索</span></td><td>Thinking Machines</td></tr>
+<tr><th scope="row">ECI</th><td>158.8</td><td>151.0</td></tr>
+<tr><th scope="row">Equivalent Claude</th><td><a class="quiet-link" href="https://epoch.ai/models/claude-opus-4-7" target="_blank" rel="noopener">Claude Opus 4.7</a> (156.9)<span class="cell-sub">2026-04-16</span></td><td><a class="quiet-link" href="https://epoch.ai/models/claude-sonnet-4-5" target="_blank" rel="noopener">Claude Sonnet 4.5</a> (147.1)<span class="cell-sub">2025-09-29</span></td></tr>
+<tr><th scope="row">Hugging Face ID</th><td><a class="quiet-link" href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017" target="_blank" rel="noopener">deepseek-ai/<wbr>DeepSeek-V4.1-Flash-1017</a></td><td><a class="quiet-link" href="https://huggingface.co/thinkingmachines/Inkling-2-Mini" target="_blank" rel="noopener">thinkingmachines/<wbr>Inkling-2-Mini</a></td></tr>
+</tbody></table>
+</div>
 <script>// tab-address — a tab's address, `#<slug of its label>` (user decision
 // 2026-12-04: "each tab should get its own url"): the ONE reading and
 // writing of it. The built pages' tab switch has it inlined
@@ -521,7 +533,8 @@ scores it: that one may be better, or not.
 limit</a>, scored uncompressed.
 Days behind counts from the release of the oldest Claude a line has not
 reached; below 0, the line is ahead. Days to go is how long Claude took
-from the strongest model a line has matched to the one picked.
+from the strongest model a line has matched to the one picked. That match
+is its equivalent Claude: the strongest best Claude scoring no higher.
 Scores: <a href="https://epoch.ai/eci">Epoch AI, Epoch Capabilities Index</a>
 (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
 A Hugging Face ID opens the maker's own page for a model whose weights are

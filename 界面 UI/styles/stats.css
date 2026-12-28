@@ -966,6 +966,21 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
 .stats-table a.quiet-link:hover,
 .stats-table a.quiet-link:focus-visible { text-decoration: underline; }
 
+/* COMPARE: a few things side by side, a column each
+   (source_stats.compare, 2026-12-28). Even columns, and a long name or ID
+   breaks inside its own on a phone. */
+.compare { table-layout: fixed; width: 100%; margin-top: 1rem; }
+.compare thead td { width: max(24%, 5.6rem); border: 0; }
+.compare th { text-align: left; white-space: normal; }
+.compare tbody th {
+  background: none; color: var(--muted); font-weight: normal;
+  padding-left: 0; border-bottom: 1px solid var(--border);
+}
+.compare tbody tr:last-child th { border-bottom: 0; }
+.compare td, .compare th { vertical-align: baseline; }
+.compare td { overflow-wrap: anywhere; }
+.compare .scope-dot { margin-right: 0.4rem; }
+
 /* RANKING: a ranked table with scope pills over it and a hint when none is
    on (source_stats.ranking, 2026-12-28). Its columns have widths of their
    own, and a phone scrolls the table in its box, not the page. */
@@ -977,7 +992,7 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
 }
 .ranking .pill-name { display: inline-grid; }
 .ranking .pill-name b { height: 0; overflow: hidden; font-weight: 600; }
-.ranking .scope-dot {
+.scope-dot {
   display: inline-block; width: 0.6rem; height: 0.6rem;
   border-radius: 50%; margin-right: 0.25rem;
 }
