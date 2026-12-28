@@ -377,8 +377,10 @@ export function wireChevrons() {
  *  newly added entry should be collapse or expanded like the other
  *  entries"): it takes the state most of the page's remembered folds are
  *  in, so an entry added after a Collapse all comes back collapsed. It
- *  keeps the page's own default on a tie or when none is remembered. */
-export function rememberFolds(key, folds) {
+ *  keeps the page's own default on a tie or when none is remembered.
+ *  `spread: false` turns this off, for a page whose folds start shut and
+ *  are opened one at a time: opening one must not open the rest. */
+export function rememberFolds(key, folds, { spread = true } = {}) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(key) || '{}') || {}; }
   catch (e) { saved = {}; }
@@ -389,7 +391,7 @@ export function rememberFolds(key, folds) {
     const id = d.dataset.fold;
     if (id && has(id)) { if (saved[id]) open++; else shut++; }
   }
-  const usual = open === shut ? null : open > shut;
+  const usual = !spread || open === shut ? null : open > shut;
   for (const d of all) {
     const id = d.dataset.fold;
     if (!id) continue;
