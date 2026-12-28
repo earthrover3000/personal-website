@@ -370,7 +370,8 @@ body:has(#group-categories:not(:checked)) :is(#code-outline, #project-outline, #
 /* BEFORE ITS RECORD BEGAN (user decision 2026-11-18): a block cell from
    before the row's first reading — the part not made yet, or its measure
    not taken yet — is empty and grey, so a — means only "does not apply"
-   (Code Stats' Raw Code). */
+   (Code Stats' Raw Code). A ranking's cell with nothing to give is the
+   same (2026-12-28: a model with no Hugging Face ID). */
 .stats-table td.cell-before {
   background: color-mix(in srgb, var(--border) 45%, transparent);
 }
@@ -959,6 +960,38 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
    table. */
 .stats-table a.row-door { color: var(--accent); text-decoration: none; }
 .stats-table a.row-door:hover { text-decoration: underline; }
+/* A whole column of links out (Model Progress' leaderboard, 2026-12-28):
+   plain text until pointed at, so the table is not a wall of blue. */
+.stats-table a.quiet-link { color: inherit; text-decoration: none; }
+.stats-table a.quiet-link:hover,
+.stats-table a.quiet-link:focus-visible { text-decoration: underline; }
+
+/* RANKING: a ranked table with scope pills over it and a hint when none is
+   on (source_stats.ranking, 2026-12-28). Its columns have widths of their
+   own, and a phone scrolls the table in its box, not the page. */
+.ranking > .view-toggle { flex-wrap: wrap; margin: 1rem 0; }
+.ranking > .view-toggle label {
+  white-space: nowrap;
+  font-size: clamp(0.76rem, 3vw, 0.88rem);
+  padding-inline: clamp(0.3rem, 1.5vw, 0.7rem);
+}
+.ranking .pill-name { display: inline-grid; }
+.ranking .pill-name b { height: 0; overflow: hidden; font-weight: 600; }
+.ranking .scope-dot {
+  display: inline-block; width: 0.6rem; height: 0.6rem;
+  border-radius: 50%; margin-right: 0.25rem;
+}
+.ranking .scope-dots { white-space: nowrap; }
+.ranking-box { overflow-x: auto; }
+.ranking .stats-table { table-layout: fixed; }
+.ranking th.rank { width: 4.2rem; }
+.ranking td:not(.num) { overflow-wrap: anywhere; }
+.ranking .tucked { display: none; }
+@media (max-width: 640px) {
+  .ranking .tucks { display: none; }
+  .ranking .tucked { display: block; }
+}
+.ranking > .empty-hint { text-align: center; margin: 1.5rem 0; }
 
 /* Calendar ink — the month names, their boundary ticks and the year numbers.
    The site's analog of the app's `t.labelMuted`, which is what the Rings
