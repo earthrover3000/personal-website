@@ -39,6 +39,8 @@ let assignSeriesColours = null;
 // The event-marks engine, loaded with the colours so a chart's year is
 // placed before it draws (below): null until then, or when unreachable.
 let yearMarks = null;
+// Which years there are and the ‹ › switch (year-window.js), loaded with it.
+let yearWindow = null;
 function lineColours(expanded) {
   const series = {};
   for (const k of Object.keys(expanded)) series[k] = expanded[k].total;
@@ -438,6 +440,15 @@ whenSettled(function () {
       const unitScale = +svg.dataset.chartUnitScale || 1;
       const decimals = +svg.dataset.chartDecimals || 0;
       const plain = unitScale === 1 && !decimals;
+      // Options a page asks for (source_stats.chart, user decision
+      // 2026-12-28, Model Progress): FIT, the year's axis fitted to its
+      // values as Zoom's is; NO TOTAL, lines that add up to nothing, so
+      // no Total among them; OPEN, the lines ticked at first.
+      // ZERO fits too, but always with 0 on the axis: a difference, which
+      // may go below it.
+      const fitAxis = !!svg.dataset.chartFit;
+      const fitZero = svg.dataset.chartFit === 'zero';
+      const noTotal = svg.dataset.chartNoTotal === '1';
       // One formatter per decimal count, made once: toLocaleString builds
       // a fresh one on every call in Chrome (~13 µs with options, less
       // without), and pinColumns formats every point — 533 ms of Workshop
@@ -544,79 +555,25 @@ whenSettled(function () {
       const daysMode = () => isOn('res-days');
 
       // ── One year at a time, from a solstice (user decision 2026-12-18)
-      // The event-marks engine's Half-year rule, which the atlas's Sunset
-      // and Temperature charts run: a year from a solstice, December or
-      // June, chosen by the season — from 🌱 to 🍂 the year from the
-      // December solstice before, from 🍂 to 🌱 the one from the June
-      // solstice before — so the chart moves on at the clock changes and
-      // today is never near an edge. Solstice-back (ending at the next
-      // solstice) from 2026-12-15 to 2026-12-18. THE PROJECTION IS DATA
-      // (user decision 2026-12-15): while it is on, the rule is asked about
-      // the projection's last day, so the year may be a later one; the
-      // window is always one year long and nothing is rescaled. The arrows
-      // step half a year, solstice to solstice (how far: firstIdx,
-      // lastIdx). The solstices are the engine's too (the atlas's December
-      // ones, the real June ones, UTC days), placed from the origin the
-      // page hands over (data-chart-origin). A December year is named by
-      // its last day's year ("2026"), a June one by its two halves
-      // ("2026 H2 & 2027 H1").
-      // A day is the reader's local date as UTC-midnight ms, the marks
-      // engine's convention. No origin or no engine → `yr` null, whole
-      // history.
+      // Which years, the one that opens and how far the arrows go are
+      // year-window.js's (`yearWindows`), over the event-marks engine's
+      // Half-year rule. THE PROJECTION takes no part (user decision
+      // 2026-12-19: "projection does not participate in the consideration
+      // of the display window"): ticking it only draws the dashed line in
+      // the year on screen, and where it runs past the edge, › goes on to
+      // it. The origin is the page's (data-chart-origin); without it or
+      // the engine, `yr` is null: the whole history.
       const originMs = svg.dataset.chartOrigin
         ? Number(svg.dataset.chartOrigin) : NaN;
-      const yearRule = yearMarks && Number.isFinite(originMs);
-      const localDayMs = ms => {
-        const d = new Date(ms);
-        return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-      };
-      const isoOf = ms => new Date(ms).toISOString().slice(0, 10);
-      const firstDataDay = localDayMs(Math.min(...rawPoints
-        .map(p => Date.parse(p.ts)).filter(Number.isFinite)));
-      const todayDay = localDayMs(+now);
-      const yearNameOf = (startMs, endMs) => {
-        const last = new Date(endMs - DAY_MS);
-        const y = last.getUTCFullYear();
-        return last.getUTCMonth() === 11 ? `${y}`
-          : `${new Date(startMs).getUTCFullYear()} H2 & ${y} H1`;
-      };
-      // Every year from a solstice, from the second before the first
-      // reading through two years past today — the stretch a projection
-      // may carry the year into.
-      const YEAR_MS = yearRule ? yearMarks.DAYS_PER_YEAR * DAY_MS : 0;
-      const solMs = yearRule ? yearMarks.solsticeDaysInRange(
-        Math.min(firstDataDay, todayDay) - 2 * YEAR_MS,
-        todayDay + 3 * YEAR_MS, originMs).map(e => e.dayMs) : [];
-      const years = [];
-      for (let i = 2; i < solMs.length; i++) {
-        const startMs = solMs[i - 2], endMs = solMs[i];
-        if (endMs <= firstDataDay) continue;
-        years.push({ startMs, endMs, name: yearNameOf(startMs, endMs) });
-      }
-      // The year that opens: the engine's Half-year for today. The
-      // projection takes no part (user decision 2026-12-19: "projection
-      // does not participate in the consideration of the display
-      // window"): ticking it only draws the dashed line in the year on
-      // screen, and where it runs past the edge, › goes on to it.
-      const openIdx = () => {
-        const start = yearMarks.halfYear(todayDay, originMs).startMs;
-        const i = years.findIndex(y => y.startMs === start);
-        return i < 0 ? years.length - 1 : i;
-      };
-      // How far the arrows go (user decisions 2026-12-15). Back: never a
-      // year with more than half a year of it before the first reading
-      // (a chart under half a year old starts at the year that opens).
-      // On: ONE half-year past the year that opens, deliberately — that
-      // one is mostly future, the fullest view of what is ahead.
-      const HALF_YEAR_MS = 182.62 * DAY_MS;
-      const firstIdx = () => {
-        const open = openIdx();
-        const i = years.findIndex(
-          y => firstDataDay - y.startMs <= HALF_YEAR_MS);
-        return i < 0 ? open : Math.min(i, open);
-      };
-      const lastIdx = () => Math.min(openIdx() + 1, years.length - 1);
-      let yearIdx = openIdx();
+      const { years, open: openIdx, first: firstIdx, last: lastIdx } =
+        yearMarks && yearWindow && Number.isFinite(originMs)
+          ? yearWindow.yearWindows(yearMarks, {
+            firstDay: yearWindow.localDayMs(Math.min(...rawPoints
+              .map(p => Date.parse(p.ts)).filter(Number.isFinite))),
+            today: yearWindow.localDayMs(+now),
+            originMs,
+          }) : { years: [], open: -1, first: -1, last: -1 };
+      let yearIdx = openIdx;
       let yr = years.length ? years[yearIdx] : null;
       // Back to the year that opens, once the arrows are built (below).
       let reopenYear = () => {};
@@ -891,7 +848,8 @@ whenSettled(function () {
           for (const m of AXIS_STEPS) {
             const step = m * mag;
             if (whole && !Number.isInteger(step)) continue;
-            const lo = Math.max(0, Math.floor(lo0 / step) * step);
+            const lo = Math.max(lo0 < 0 ? -Infinity : 0,
+                                Math.floor(lo0 / step) * step);
             if (lo + 4 * step >= hi0 - 1e-9) return { lo, hi: lo + 4 * step };
           }
         }
@@ -1028,8 +986,9 @@ whenSettled(function () {
         yMaxWords = scoped ? niceMax(wordVals)
           : wordVals.length ? roundUpAxisMax(wordVals) : 0;
         yMinLines = 0; yMinWords = 0;
-        if (zoomOn() && !shareOn() && totals.length) {
-          const b = fitBounds(totals.map(v => v / unitScale), unitScale === 1);
+        if ((zoomOn() || fitAxis) && !shareOn() && totals.length) {
+          const b = fitBounds([...totals.map(v => v / unitScale),
+                               ...(fitZero ? [0] : [])], unitScale === 1);
           yMinLines = b.lo * unitScale; yMaxLines = b.hi * unitScale;
         }
         if (zoomOn() && wordVals.length) {
@@ -1124,10 +1083,11 @@ whenSettled(function () {
       // One series as path data. The pen LIFTS over a null rather than
       // bridging it: a project that left the log and came back did not hold a
       // value in between, and a line across the gap would draw one.
-      const trace = (key, y) => {
+      const trace = (key, y, fromMs = -Infinity, toMs = Infinity) => {
         let d = '', pen = false;
         points.forEach((p, i) => {
           if (p[key] == null) { pen = false; return; }
+          if (+dates[i] < fromMs || +dates[i] > toMs) return;
           d += `${pen ? ' L ' : ' M '}${xs(dates[i]).toFixed(1)},${y(p[key]).toFixed(1)}`;
           pen = true;
         });
@@ -1162,7 +1122,7 @@ whenSettled(function () {
       // ── Marks ────────────────────────────────────────────────────────────
       // Dated guides the page asked for (source_stats.chart `marks`, user
       // decision 2026-10-23 — the day the repository was built): a quiet
-      // dashed line behind the series with its label at the top, hidden
+      // dashed line behind the series with its label above the plot, hidden
       // when its day falls outside the window. Placed with today's line.
       let markData = [];
       try { markData = JSON.parse(svg.dataset.chartMarks || '[]'); } catch (e) { markData = []; }
@@ -1178,13 +1138,13 @@ whenSettled(function () {
         line.appendChild(tip);
         const text = document.createElementNS(SVGNS, 'text');
         text.setAttribute('class', 'mark-label');
-        text.setAttribute('y', padT + 10);
+        text.setAttribute('y', padT - 14);
         text.textContent = label;
         // Its date on a second line, smaller and greyer (user decision
         // 2026-11-16), as a block's length sits under its number.
         const date = document.createElementNS(SVGNS, 'text');
         date.setAttribute('class', 'mark-date');
-        date.setAttribute('y', padT + 20);
+        date.setAttribute('y', padT - 4);
         date.textContent = ts.slice(0, 10);
         g.appendChild(line);
         g.appendChild(text);
@@ -1197,10 +1157,161 @@ whenSettled(function () {
           const x = xForMs(m.ms);
           m.line.setAttribute('x1', x.toFixed(1));
           m.line.setAttribute('x2', x.toFixed(1));
-          m.text.setAttribute('x', (x + 4).toFixed(1));
-          m.date.setAttribute('x', (x + 4).toFixed(1));
+          // Too near the right edge, the label turns to the line's left.
+          m.wide = 5.8 * m.text.textContent.length;
+          m.left = x + m.wide > W - padR;
+          [m.text, m.date].forEach(el => {
+            el.setAttribute('x', x.toFixed(1));
+            if (m.left) el.setAttribute('text-anchor', 'end');
+            else el.removeAttribute('text-anchor');
+          });
           m.g.style.display = x > padL + 0.5 && x < W - padR - 0.5 ? '' : 'none';
         });
+      }
+      // ── Notes and dashed ends (user decisions 2026-12-28) ────────────────
+      // Things that happened ON a line (source_stats.chart `notes`): a
+      // label below-right of the line that day, under a line that rises,
+      // and none where it does not fit (newest first). No dot: the line's own corner shows the day (user
+      // decision 2026-12-28). `dashed`,
+      // {series: day}: that line from that day on in dashes — its value is
+      // only what is known so far.
+      let notes = [], dashedFrom = {};
+      try { notes = JSON.parse(svg.dataset.chartNotes || '[]'); }
+      catch (e) { notes = []; }
+      try { dashedFrom = JSON.parse(svg.dataset.chartDashed || '{}'); }
+      catch (e) { dashedFrom = {}; }
+      notes = notes.map(n => ({ ...n, ms: Date.parse(n.day) }))
+        .sort((a, b) => b.ms - a.ms);
+      const noteLayer = document.createElementNS(SVGNS, 'g');
+      noteLayer.setAttribute('class', 'note-layer');
+      if (notes.length || Object.keys(dashedFrom).length) {
+        svg.appendChild(noteLayer);
+      }
+      // THE BROKEN LINE, one for the charts (stats.css .line-broken; user
+      // decision 2026-12-28: "must start hollow and end drawn, so the two
+      // ends are clear"): it opens on a gap and closes on a whole dash,
+      // the pattern stretched to go into its length a whole number of
+      // times. The projection's and a `dashed` end's alike.
+      const GAP = 4, DASH_LEN = 5;
+      function breakLine(path) {
+        const at = (path.getAttribute('d').match(/-?[\d.]+,-?[\d.]+/g) || [])
+          .map(s => s.split(',').map(Number));
+        const long = at.reduce((sum, [x, y], i) => !i ? 0
+          : sum + Math.hypot(x - at[i - 1][0], y - at[i - 1][1]), 0);
+        const times = Math.max(1, Math.round(long / (GAP + DASH_LEN)));
+        const k = long / times / (GAP + DASH_LEN) || 1;
+        path.classList.add('line-broken');
+        path.style.strokeDasharray = `${DASH_LEN * k} ${GAP * k}`;
+        path.style.strokeDashoffset = `${DASH_LEN * k}`;
+      }
+      // The one line on screen when there is no overlay: its series and
+      // colour (show, below).
+      let single = { key: '', color: '' };
+      const drawnLines = () => emptyChart ? [] : overlayKeys.length
+        ? overlayInfo.map((o, n) => ({ key: o.key, color: o.color,
+          k: overlayKeys[n], path: overlayPaths[n] }))
+        : [{ ...single, k: 'total', path: linesPath }];
+      // The newest note on a series by the moment ms, for the readout.
+      const noteAt = (key, ms) =>
+        notes.find(n => n.key === key && !n.wait && n.ms <= ms);
+      function placeNotes(y) {
+        noteLayer.replaceChildren();
+        const add = (tag, attrs, text) => {
+          const el = document.createElementNS(SVGNS, tag);
+          for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+          if (text) el.textContent = text;
+          noteLayer.appendChild(el);
+          return el;
+        };
+        const taken = [];
+        const right = padL + chartW, foot = padT + chartH;
+        const free = ([a, b, c, d]) => a >= padL && c <= right && b >= padT
+          && d <= foot && taken.every(([p, q, r, s]) =>
+            c < p || a > r || d < q || b > s);
+        const spots = [];
+        // No label over a line, a dated guide's included: each step of each
+        // line drawn, as the box it fills.
+        const inked = markEls.filter(m => m.g.style.display !== 'none')
+          .map(m => +m.line.getAttribute('x1')).map(x => [x, padT, x, foot]);
+        for (const line of drawnLines()) {
+          let last = null;
+          points.forEach((p, i) => {
+            const v = p[line.k], ms = +dates[i];
+            if (v == null || ms < domainMinMs - 2 * DAY_MS
+                || ms > domainMaxMs + 2 * DAY_MS) { last = null; return; }
+            const at = [xForMs(ms), y(v)];
+            if (last) {
+              inked.push([Math.min(last[0], at[0]), Math.min(last[1], at[1]),
+                          Math.max(last[0], at[0]), Math.max(last[1], at[1])]);
+            }
+            last = at;
+          });
+        }
+        const clear = ([a, b, c, d]) => inked.every(([p, q, r, s]) =>
+          c < p || a > r || d < q || b > s);
+        for (const line of drawnLines()) {
+          const cut = Date.parse(dashedFrom[line.key]);
+          if (line.path && !isNaN(cut)) {
+            line.path.setAttribute('d', trace(line.k, y, -Infinity, cut));
+            const tail = line.path.cloneNode(false);
+            // The line may still be hidden here: applyVisibility shows it
+            // after the redraw, and would not know of this copy.
+            tail.style.display = '';
+            // From the day itself, not the next reading.
+            const v = points.reduce((a, p, i) =>
+              +dates[i] <= cut && p[line.k] != null ? p[line.k] : a, null);
+            const from = v === null || cut < domainMinMs ? ''
+              : `M ${xForMs(cut).toFixed(1)},${y(v).toFixed(1)}`;
+            const rest = trace(line.k, y, cut);
+            tail.setAttribute('d', from
+              ? from + rest.replace(/^\s*M/, ' L') : rest);
+            breakLine(tail);
+            noteLayer.appendChild(tail);
+          }
+          for (const n of notes) {
+            if (!n.label || n.key !== line.key || n.ms < domainMinMs
+                || n.ms >= domainMaxMs) continue;
+            let v = null;
+            points.forEach((p, i) => {
+              if (+dates[i] <= n.ms && p[line.k] != null) v = p[line.k];
+            });
+            if (v === null) continue;
+            const px = xForMs(n.ms), py = y(v);
+            if (py < padT - 1 || py > foot + 1) continue;
+            spots.push({ n, px, py });
+          }
+        }
+        spots.sort((a, b) => b.n.ms - a.n.ms);
+        for (const { n, px, py } of spots) {
+          const text = add('text', { class: 'note-label' }, n.label);
+          // Hidden, a chart measures nothing: then by its letters.
+          const wide = text.getComputedTextLength() || 5.6 * n.label.length;
+          let placed = false;
+          // Under a line that rises, over one that falls (`down`), always
+          // at the step's right, a little further off where a neighbour is
+          // in the way. At its left only by the plot's right edge: there a
+          // name stood over the step before, and read as stranded (user,
+          // 2026-12-28).
+          const off = [0, 2, 4, 6, 8];
+          const late = px + 4 + wide > right;
+          const [x, anchorAt] = late ? [px - 4, 'end'] : [px + 4, 'start'];
+          const under = off.map(o => [x, py + 12 + o, anchorAt]);
+          const over = off.map(o => [x, py - 5 - o, anchorAt]);
+          const corners = !!n.down === late
+            ? [...under, ...over] : [...over, ...under];
+          for (const [tx, ty, anchor] of corners) {
+            const a = anchor === 'end' ? tx - wide : tx;
+            const box = [a, ty - 8, a + wide, ty + 1];
+            if (!free(box) || !clear(box)) continue;
+            taken.push(box);
+            text.setAttribute('x', tx.toFixed(1));
+            text.setAttribute('y', ty.toFixed(1));
+            text.setAttribute('text-anchor', anchor);
+            placed = true;
+            break;
+          }
+          if (!placed) text.remove();
+        }
       }
       function placeToday() {
         placeMarks();
@@ -1247,6 +1358,7 @@ whenSettled(function () {
         path.classList.add('projection-series');
         path.style.display = '';
         path.setAttribute('d', d);
+        breakLine(path);
         host.after(path);
         return path;
       }
@@ -1317,6 +1429,7 @@ whenSettled(function () {
         leftLabels.forEach((el, i) => { el.textContent = s.labL(i); });
         rightLabels.forEach((el, i) => { el.textContent = s.labR(i); });
         placeToday();
+        placeNotes(s.yl);
         if (fitPadLeft()) { redraw(mode); refreshAxis(); onWidth(); }
       }
 
@@ -1354,6 +1467,7 @@ whenSettled(function () {
           // Every line unticked: an empty frame, its axis kept.
           setVis([linesPath, legendLines, wordsPath, legendWords, ...rightLabels], false);
           setVis([...leftLabels], lOn);
+          noteLayer.replaceChildren();
           return;
         }
         if (overlayKeys.length) {
@@ -2036,6 +2150,11 @@ whenSettled(function () {
             count: [...widest(points, key), DASH].map(t => ask(t)),
             delta: changes('24h'),
             today: changes('today'),
+            // Every name its row can show: its own, and its `notes`'.
+            names: roRows.filter(r => r.k === key && r.key !== '')
+              .flatMap(r => [r.label, ...notes.filter(
+                n => n.key === r.key && n.name && !n.wait).map(n => n.name)])
+              .map(t => ask(t, 'ch-name')),
           }));
         const keys = keyFloorHtml.map(h => ask(h, 'ch-key', true));
         const totals = shareOn() ? []
@@ -2048,9 +2167,10 @@ whenSettled(function () {
         box.remove();
         const most = els => Math.ceil(
           els.reduce((w, el) => Math.max(w, px.get(el)), 0));
-        for (const { key, count, delta, today } of columns) {
+        for (const { key, count, delta, today, names } of columns) {
           colW[key] = {
             count: most(count), delta: most(delta), today: most(today),
+            name: most(names),
           };
         }
         floor.key = most(keys);
@@ -2130,7 +2250,8 @@ whenSettled(function () {
               code || r.twoLine ? `${sw}<span class="ch-code">${code}</span>`
                 : sw + r.label,
               r.k, (r.code || r.twoLine) && r.key !== ''
-                ? [r.label, fmtShare(p[r.share])] : '',
+                ? [(!proj && (noteAt(r.key, +dates[i]) || {}).name)
+                   || r.label, fmtShare(p[r.share])] : '',
               n, r.still]);
           });
           // The totals after the parts, under a grey rule, as the
@@ -2213,7 +2334,17 @@ whenSettled(function () {
             .map(r => (colW[r[2]] || {})[part] || 0));
           return w ? `${w}px` : 'auto';
         };
-        const keyTrack = floor.key ? `minmax(${floor.key}px, auto)` : 'auto';
+        // THE WIDTH NEVER MOVES ON A HOVER (user decision 2026-12-28, every
+        // stats page): a name under its row may change with the day, so the
+        // key's column holds the widest it can be — the name's cell runs
+        // over the columns up to the last (stats.css .ch-name).
+        const gap = parseFloat(getComputedStyle(readout).columnGap) || 0;
+        const over = ['count', ...(two ? ['delta'] : [])]
+          .reduce((w, part) => w + gap + (parseFloat(track(part)) || 0), 0);
+        const names = Math.max(0, ...rows.filter(r => r[3])
+          .map(r => (colW[r[2]] || {}).name || 0));
+        const keyW = Math.max(floor.key, Math.ceil(names - over));
+        const keyTrack = keyW ? `minmax(${keyW}px, auto)` : 'auto';
         readout.style.gridTemplateColumns = `${keyTrack} ${track('count')}`
           + ` ${track('delta')}` + (two ? ` ${track('today')}` : '');
         readout.classList.toggle('ch-today', two);
@@ -2677,6 +2808,8 @@ whenSettled(function () {
         // any other since 2026-10-18 (user decision), so a project can be
         // drawn against the whole. [''] alone is the default chart.
         let chosen = [''];
+        try { chosen = JSON.parse(svg.dataset.chartOpen || '[""]'); }
+        catch (e) { /* the totals */ }
         const valuesOf = key => shareOn() && shares[key] ? shareOf(key)
           : key === '' ? all.total : countsOf(key);
         // The lines actually drawn. Counts: the choice. Share: the shared
@@ -2764,6 +2897,7 @@ whenSettled(function () {
         function show(key) {
           const s = expanded[key];
           shown = s ? key : '';
+          single = { key: shown, color: s ? colourOf(key) : '' };
           const t = pick(s ? countsOf(key) : all.total);
           const w = pick(s ? s.words : all.words);
           points.forEach((p, i) => { p.total = t[i]; p.words = w[i]; });
@@ -2858,7 +2992,7 @@ whenSettled(function () {
           const order = [...rows.map(r => r.dataset.series),
                          '', ...Object.keys(series)];
           const keys = [...new Set(order)]
-            .filter(k => k === '' || (expanded[k] && listed(k)));
+            .filter(k => k === '' ? !noTotal : expanded[k] && listed(k));
           const grand = pick(all.total);
           roRows = keys.map((key, n) => {
             const k = 'r' + n;
@@ -2892,7 +3026,8 @@ whenSettled(function () {
           });
         }
         function setChosen(keys) {
-          chosen = keys.filter(k => k === '' || (expanded[k] && listed(k)));
+          chosen = keys.filter(
+            k => k === '' ? !noTotal : expanded[k] && listed(k));
           saveChoice();
           // Nothing ticked IS an empty chart (user decision 2026-10-24; until
           // then the totals came back, so unticking the last line looked like
@@ -3156,9 +3291,16 @@ whenSettled(function () {
         reapply = () => setChosen(chosen);
         // The first draw: the choice this tab kept for the page, or the
         // totals — through setChosen either way, which fills the readout.
-        setChosen(savedChoice() || chosen);
+        // A choice carried from the graph that takes turns with this one is
+        // left alone where it names none of this one's lines.
+        const usable = keys => !!keys && (!keys.length
+          || keys.some(k => k === '' ? !noTotal : expanded[k]));
+        const saved = savedChoice();
+        setChosen(usable(saved) ? saved : chosen);
         svg.chartApi.getChoice = () => chosen.slice();
-        svg.chartApi.setChoice = keys => setChosen(keys);
+        svg.chartApi.setChoice = keys => {
+          if (usable(keys)) setChosen(keys);
+        };
       }
 
       // Counts ⇄ Share: the same choice, redrawn in the other measure — the
@@ -3189,30 +3331,11 @@ whenSettled(function () {
       if (yr) {
         // The server's whole-history date labels would mislabel a year.
         svg.querySelectorAll('.x-date-fallback').forEach(el => el.remove());
-        const nav = document.createElement('div');
-        nav.className = 'year-nav';
-        nav.setAttribute('role', 'group');
-        nav.setAttribute('aria-label', 'Year shown');
-        const step = (txt, label) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'year-step';
-          b.textContent = txt;
-          b.setAttribute('aria-label', label);
-          return b;
-        };
-        const prevBtn = step('‹', 'Half a year back');
-        const nextBtn = step('›', 'Half a year on');
-        const label = document.createElement('span');
-        label.className = 'year-label';
-        label.setAttribute('aria-live', 'polite');
-        nav.append(prevBtn, label, nextBtn);
-        navRowEl().prepend(nav);
+        const nav = yearWindow.yearSwitch(d => stepSpan(d));
+        navRowEl().prepend(nav.el);
 
         function applyYear() {
           yr = years[yearIdx];
-          prevBtn.disabled = yearIdx <= firstIdx();
-          nextBtn.disabled = yearIdx >= lastIdx();
           setDomain();
           activeIdx = -1;
           reapply();
@@ -3224,12 +3347,6 @@ whenSettled(function () {
         // the span shown — wider than the year while a projection widens it.
         syncSpanNav = () => {
           const z = zoomOn();
-          prevBtn.disabled = z ? !canZoomBack() : yearIdx <= firstIdx();
-          nextBtn.disabled = z ? !canZoomOn() : yearIdx >= lastIdx();
-          prevBtn.setAttribute('aria-label',
-            z ? 'Previous block' : 'Half a year back');
-          nextBtn.setAttribute('aria-label',
-            z ? 'Next block' : 'Half a year on');
           let name = yr.name;
           if (z) {
             const a = zoomBlocks[zoomPos];
@@ -3238,15 +3355,18 @@ whenSettled(function () {
             name = a && b && a !== b ? `Blocks ${a.label} to ${b.label}`
               : a ? `Block ${a.label}` : 'Zoom';
           }
-          label.innerHTML = `<span class="year-name">${name}</span>`
-            + `<span class="year-span">${isoOf(domainMinMs)} – `
-            + `${isoOf(domainMaxMs - DAY_MS)}</span>`;
+          nav.set({
+            name, startMs: domainMinMs, endMs: domainMaxMs,
+            back: z ? canZoomBack() : yearIdx > firstIdx,
+            on: z ? canZoomOn() : yearIdx < lastIdx,
+            unit: z ? ['Previous block', 'Next block'] : undefined,
+          });
         };
         const stepYear = d => {
           const i = yearIdx + d;
-          if (i >= firstIdx() && i <= lastIdx()) { yearIdx = i; applyYear(); }
+          if (i >= firstIdx && i <= lastIdx) { yearIdx = i; applyYear(); }
         };
-        reopenYear = () => { yearIdx = openIdx(); yr = years[yearIdx]; applyYear(); };
+        reopenYear = () => { yearIdx = openIdx; yr = years[yearIdx]; applyYear(); };
         const stepZoom = d => {
           if (d < 0 ? !canZoomBack() : !canZoomOn()) return;
           if (zoomBlocks.length) { zoomPos += d; setZoomPair(); }
@@ -3254,15 +3374,13 @@ whenSettled(function () {
           applySpan();
         };
         const stepSpan = d => (zoomOn() ? stepZoom(d) : stepYear(d));
-        prevBtn.addEventListener('click', () => stepSpan(-1));
-        nextBtn.addEventListener('click', () => stepSpan(1));
         reopenYear();
         // The year on screen, by name, for the alternates switch: two
         // charts may not start in the same year, so the index won't do.
         svg.chartApi.getYear = () => yr && yr.name;
         svg.chartApi.setYear = name => {
           const i = years.findIndex(y => y.name === name);
-          if (i >= firstIdx() && i <= lastIdx() && i !== yearIdx) {
+          if (i >= firstIdx && i <= lastIdx && i !== yearIdx) {
             yearIdx = i; applyYear();
           }
         };
@@ -3405,6 +3523,9 @@ whenSettled(function () {
       import('../../引擎 Engines/event-marks/marks.js')
         .then((m) => { yearMarks = m; })
         .catch(() => { /* unreachable: whole history, no years */ }),
+      import('./year-window.js')
+        .then((m) => { yearWindow = m; })
+        .catch(() => { /* not deployed: whole history, no years */ }),
     ]).then(drawCharts);
   } else {
     drawCharts();

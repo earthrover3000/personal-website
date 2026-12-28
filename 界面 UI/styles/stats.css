@@ -976,14 +976,14 @@ body:has(#mode-roadmap:checked) .mode-only-roadmap,
 body:has(#mode-roadmap:checked) #mode-roadmap-view { display: block; }
 body:has(#mode-whatsnew:checked) .mode-only-whatsnew,
 body:has(#mode-whatsnew:checked) #mode-whatsnew-view { display: block; }
+/* A broken line's dashes are stats-table.js `breakLine`'s: it opens on a
+   gap (user decision 2026-11-16), so where the counted line ends stays
+   plain to see, and closes on a dash (2026-12-28). */
+.line-history-svg .line-broken { stroke-linecap: butt; }
 /* The Total's projection (source_stats.chart `projection`, user decision
    2026-11-16): the Total's own stroke, dashed and faint — a guess, drawn
    quieter than what was counted. */
 .line-history-svg .projection-series {
-  stroke-dasharray: 5 4;
-  /* Opens on a gap, not a dash (user decision 2026-11-16), so where the
-     counted line ends stays plain to see. */
-  stroke-dashoffset: 5;
   stroke-opacity: 0.55;
 }
 /* Dated guides a chart asks for (source_stats.chart `marks`): quieter than
@@ -1003,4 +1003,11 @@ body:has(#mode-whatsnew:checked) #mode-whatsnew-view { display: block; }
   font-size: 9px;
   fill: currentColor;
   fill-opacity: 0.45;
+}
+/* Names on a line (source_stats.chart `notes`). */
+.note-layer { pointer-events: none; }
+.note-layer .note-label {
+  font-size: 10px;
+  fill: currentColor;
+  fill-opacity: 0.85;
 }
