@@ -180,7 +180,7 @@ export const emptyRow = () =>
 // when it has one, then `tail`, the page's own facts at the row's right
 // end (doc-list.css lines them up). `x.nameHtml`, when given, is the name
 // as the page draws it, already escaped (a sealed value's 「」, LLM
-// Enquiries' Abliterated part).
+// Enquiries' E2EE part).
 export function docRow(x, i, tail = '') {
   return `<li data-i="${i}"><a href="#">`
     + `<span class="num">${i + 1}.</span> ${x.nameHtml ?? esc(x.name)}`
