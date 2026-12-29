@@ -237,8 +237,18 @@ whenSettled(function () {
     return cellText(td).toLowerCase();
   }
 
+  // The empty grey cell: nothing is known, which is neither low nor high,
+  // so its row goes last whichever way the column is sorted.
+  const unknown = (row, col) => {
+    const td = row.children[COL_IDX[col]];
+    return !!td && td.classList.contains('cell-before')
+      && td.dataset.sortValue === undefined;
+  };
+
   function sortRows(col, dir) {
     const cmpFn = (a, b) => {
+      const last = unknown(a, col) - unknown(b, col);
+      if (last) return last;
       const ka = getKey(a, col);
       const kb = getKey(b, col);
       let cmp;

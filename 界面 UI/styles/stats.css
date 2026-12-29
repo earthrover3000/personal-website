@@ -980,6 +980,9 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
 .compare td, .compare th { vertical-align: baseline; }
 .compare td { overflow-wrap: anywhere; }
 .compare .scope-dot { margin-right: 0.4rem; }
+.compare th .field {
+  display: block; width: 100%; margin-top: 0.4rem; font-weight: normal;
+}
 /* A row that opens more under it, by the fold sections' ▸ and ▾. */
 .compare .row-fold {
   all: unset; cursor: pointer;
@@ -1013,12 +1016,13 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
 }
 .ranking .scope-dots { white-space: nowrap; }
 .ranking-box { overflow-x: auto; }
-.ranking .stats-table { table-layout: fixed; }
+.ranking .stats-table { table-layout: fixed; min-width: var(--least, 0); }
 .ranking th.rank { width: 4.2rem; }
 .ranking td:not(.num) { overflow-wrap: anywhere; }
 .ranking .tucked { display: none; }
 @media (max-width: 640px) {
   .ranking .tucks { display: none; }
+  .ranking .stats-table { min-width: var(--least-tucked, 0); }
   .ranking .tucked { display: block; }
 }
 .ranking > .empty-hint { text-align: center; margin: 1.5rem 0; }
