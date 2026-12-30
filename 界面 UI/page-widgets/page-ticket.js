@@ -15,7 +15,8 @@
    Personal Website's pages carry it in the LOCAL COPY only, at every
    privacy level, inside the LOCAL badge the push strips (site_facade/
    render.py): a published page must leave the browser its key. Theirs is
-   short, `lpage://public/maps-projections`, and `/` is public/home.
+   short, `lpage://public/maps-projections`, and `/` is public/home. Orb
+   and Portal have it the same way (site_build/page_ticket.py).
 
    In an outer frame (frame.html, the Noticeboard's) the key may land on
    the frame: the ticket is then the page's that fills it. */
