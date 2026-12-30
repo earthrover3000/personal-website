@@ -224,9 +224,12 @@ function makeBox(root, before, opts) {
  *  every draw. Shown only with two or more sections. Counts come from
  *  each heading's `data-count`, and their sum goes on "Contents" when
  *  the page counts at all. It wires the chevrons too (controls.js).
- *  `heads`, `folds` and `label`: a page's own sections (see the top). */
+ *  `heads`, `folds` and `label`: a page's own sections (see the top).
+ *  `total`: the page's own total, where an entry can be in two sections
+ *  and the sum would count it twice (Digital Library's By Topic). */
 export function mountContents(root, { before = null, heads = null,
-                                      folds = null, label = null } = {}) {
+                                      folds = null, label = null,
+                                      total: own = null } = {}) {
   wireChevrons();
   syncChevrons(root);
   const st = boxes.get(root)
@@ -247,7 +250,7 @@ export function mountContents(root, { before = null, heads = null,
   const counts = hs.map((h2) => h2.dataset.count).filter((c) => c);
   const done = counts.length && counts.every((c) => /^\d+\/\d+$/.test(c));
   const sum = (k) => counts.reduce((n, c) => n + (+c.split('/')[k] || 0), 0);
-  const total = done ? `${sum(0)}/${sum(1)}` : sum(0);
+  const total = own ?? (done ? `${sum(0)}/${sum(1)}` : sum(0));
   if (done || total) st.h.dataset.count = String(total);
   else delete st.h.dataset.count;
   st.narrow();

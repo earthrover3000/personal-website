@@ -67,6 +67,17 @@ import {
   GRIP_GLYPH, GRIP_LABEL, keyStep, landingIndex, placeGhost, trackDrag,
 } from './drag-track.js';
 
+/** The grip's room without the grip, for a row that cannot be dragged:
+ *  unseen in edit mode too, so every row indents alike. */
+export function dragSpacer() {
+  const s = document.createElement('span');
+  s.className = 'drag-handle';
+  s.textContent = GRIP_GLYPH;
+  s.setAttribute('aria-hidden', 'true');
+  s.style.visibility = 'hidden';
+  return s;
+}
+
 /** The grip to put in an item: drag.css's ⠇, as a button so it can take
  *  focus. */
 export function dragHandle(label = GRIP_LABEL) {

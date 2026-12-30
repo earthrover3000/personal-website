@@ -62,9 +62,18 @@
 .row .doc-list .who { margin-left: auto; padding-left: 1em; }
 .row .doc-list .words { margin-left: auto; padding-left: 1em; }
 .row .doc-list .words + .who { margin-left: 0; padding-left: 0.5em; }
+/* a long title wraps; its facts and its 📎 never shrink or break, so they
+   stay in line with the other rows' (user decision 2026-12-30) */
+.row .doc-list :is(.who, .words, .pdf-open) { flex: none;
+  white-space: nowrap; }
 
-/* beside a document's name, a small underlined ↗ opening the file,
-   inside the row's link (user decision 2026-11-21) */
+/* before a document's name, a small underlined ↗ opening the file,
+   inside the row's link (user decision 2026-11-21; before the name since
+   2026-12-30). One width, so arrows and names line up; the empty slot of
+   a row with no file goes when no row in the list has one. */
+.row .doc-list :is(.doc-open, .doc-open-gap) { flex: none; width: 1em;
+  text-align: center; }
+.row .doc-list:not(:has(.doc-open)) .doc-open-gap { display: none; }
 .row .doc-list .doc-open { text-decoration: underline;
   color: var(--muted); cursor: pointer; }
 .row .doc-list .doc-open::after { content: "↗"; font-size: 0.85em; }

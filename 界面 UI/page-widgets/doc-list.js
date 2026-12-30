@@ -8,7 +8,7 @@
 //
 // THE SHAPE (user decisions 2026-11-21 to 2026-11-28, on Disclosures):
 // one list, numbered straight through, under captions that fold; each row
-// a document's name with a small ↗ that opens its file, and the page's
+// a small ↗ that opens its file, the document's name, and the page's
 // own facts at its right end (a date, a word count); a column heading on
 // a caption's line over those dates; the archive behind a "Show archived"
 // switch; the row clicked opens the document in the card, a Copy button
@@ -105,7 +105,7 @@ export const mountListFoldAll = () => mountFoldAll(listFolds);
 
 // ---- the archived switch ---------------------------------------------------
 // ONE SWITCH (user decisions 2026-11-24): the shelf's pill (base.css
-// `.chips`), at the top of the page, off on every load. The label says
+// `.chips`), at the top of the page. The label says
 // what a click does; no count. A page with nothing archived draws none.
 
 const archivedLabel = (on) => `${on ? 'Hide' : 'Show'} archived`;
@@ -114,6 +114,24 @@ export function archivedSwitch(on = false) {
   return '<div class="chips"><button type="button" role="switch" '
     + `id="show-archived" aria-checked="${on}">${archivedLabel(on)}`
     + '</button></div>';
+}
+
+// LEFT AS IT WAS (user decision 2026-12-30; off on every load before):
+// each list's switch is remembered on this device under a key of its own.
+// `archivedShown(key)` reads it, off at first. `showArchived(key, on)`
+// sets it; with `keep` false only until the page is left, for a link
+// straight to an archived row, which is not the user's choice of view.
+const archivedNow = new Map();
+export function archivedShown(key) {
+  if (archivedNow.has(key)) return archivedNow.get(key);
+  try { return localStorage.getItem(key) === '1'; }
+  catch (e) { return false; }                               // private
+}
+export function showArchived(key, on, { keep = true } = {}) {
+  archivedNow.set(key, on);
+  if (!keep) return;
+  try { localStorage.setItem(key, on ? '1' : '0'); }
+  catch (e) { /* private */ }
 }
 
 export function wireArchivedSwitch(onToggle) {
@@ -176,18 +194,24 @@ export function openOne(list, box, items, { key, idOf, draw, after }) {
 export const emptyRow = () =>
   `<li class="row-empty empty">${esc(EMPTY_HINT)}</li>`;
 
-// One document's row: its number, its name, the ↗ that opens its file
-// when it has one, then `tail`, the page's own facts at the row's right
+// THE ↗ STANDS BEFORE THE NAME (user decision 2026-12-30; after it
+// before, wherever each name ended), in a slot of one width, so the
+// arrows line up and the names do too. A row with no file keeps the slot
+// empty; a list where no row has one shows no slot (doc-list.css).
+export const OPEN_GAP = '<span class="doc-open-gap"></span>';
+
+// One document's row: its number, the ↗ that opens its file when it has
+// one, its name, then `tail`, the page's own facts at the row's right
 // end (doc-list.css lines them up). `x.nameHtml`, when given, is the name
 // as the page draws it, already escaped (a sealed value's 「」, LLM
 // Enquiries' E2EE part).
 export function docRow(x, i, tail = '') {
   return `<li data-i="${i}"><a href="#">`
-    + `<span class="num">${i + 1}.</span> ${x.nameHtml ?? esc(x.name)}`
+    + `<span class="num">${i + 1}.</span> `
     + (x.open ? `<span class="open doc-open" data-open="${esc(x.open)}" `
       + 'role="link" title="Open in VS Code" aria-label="Open in VS Code">'
-      + '</span>' : '')
-    + `${tail}</a></li>`;
+      + '</span>' : OPEN_GAP)
+    + `${x.nameHtml ?? esc(x.name)}${tail}</a></li>`;
 }
 
 // `rows` (one per item, in the items' order) filed by stage: `stages` is
@@ -258,6 +282,10 @@ export function wireDocCopy(box) {
 // A CLICK: with changes made, Cancel, another row, a drag or the archived
 // switch asks in the card first, and leaving the page gets the browser's
 // own question.
+// MORE THAN THE TEXT (user decision 2026-12-30, Disclosures' questions):
+// `extra(x)`, when given, is what the page edits along with it, under the
+// box: {el, dirty()}, handed to `save` as its third argument, or null.
+// `textOf(x)`, when given, is the text to edit, where `x.text` is not it.
 let editing = null;       // {dirty(), ask()} while a card is being edited
 // A card the page draws and edits itself (Questions' Ready to ask, user
 // decision 2026-12-17) keeps its changes the same way: it hands over its
@@ -273,7 +301,9 @@ window.addEventListener('beforeunload', (ev) => {
   ev.returnValue = '';
 });
 
-function wireDocEdit(content, box, current, { can, save }, tools) {
+function wireDocEdit(content, box, current,
+                     { can, save, extra = () => null,
+                       textOf = (x) => x.text }, tools, after) {
   const open = (x) => {
     box.innerHTML = '<div class="doc-tools">'
       + '<button type="button" class="cp doc-cancel">Cancel</button>'
@@ -287,14 +317,18 @@ function wireDocEdit(content, box, current, { can, save }, tools) {
     area.setAttribute('aria-label', x.name);
     // without the file's last line end, so typing goes on from its last
     // line (an empty bullet, say); the writer puts it back
-    area.value = x.text.replace(/\n+$/, '');
+    area.value = textOf(x).replace(/\n+$/, '');
     const was = area.value;       // as the box holds it, line ends and all
+    const more = extra(x);
+    if (more) box.append(more.el);
+    const changed = () => area.value !== was || !!(more && more.dirty());
     const close = () => {
       editing = null;
       box.innerHTML = docCard(x, true, tools(x));
+      if (after) after(x);        // the card drawn again, wired again
     };
     editing = {
-      dirty: () => area.isConnected && area.value !== was,
+      dirty: () => area.isConnected && changed(),
       ask: () => confirmInline(ask, 'Discard your changes?', {
         yes: 'Discard', no: 'Keep editing', onYes: close,
         onNo: () => { ask.replaceChildren(); area.focus(); },
@@ -305,11 +339,11 @@ function wireDocEdit(content, box, current, { can, save }, tools) {
       else close();
     });
     saveBtn.addEventListener('click', async () => {
-      if (area.value === was) { close(); return; }
+      if (!changed()) { close(); return; }
       const mine = editing;
       saveBtn.disabled = true;
       area.readOnly = true;
-      const ok = await save(x, area.value);
+      const ok = await save(x, area.value, more);
       if (ok !== false) {
         if (editing === mine) editing = null;
         return;
@@ -332,6 +366,8 @@ function guardEditing(content) {
   content.dataset.docEditGuard = '1';
   const guard = (sel) => (ev) => {
     if (!editing || !editing.dirty() || !ev.target.closest(sel)) return;
+    // the card's own rows, where it stands beside the list, are the edit
+    if (ev.target.closest('.doc-box')) return;
     ev.preventDefault();
     ev.stopPropagation();
     editing.ask();
@@ -352,9 +388,9 @@ function guardEditing(content) {
 // wires it once drawn. `drag`, when given, makes the rows draggable
 // (`wireStageDrag`, below). `edit`, when given, lets the card be edited
 // (`wireDocEdit`, above; with `docCard` only): {can(item), save(item,
-// text)}. `tools(item)`, when given, is the page's own buttons on the
-// card's line (`docCard`'s `tools`), for the default card and an edited
-// one; a page's own `draw` puts them in itself.
+// text, extra), extra(item)?, textOf(item)?}. `tools(item)`, when given,
+// is the page's own buttons on the card's line (`docCard`'s `tools`), for
+// the default card and an edited one; a page's own `draw` puts them in itself.
 const noTools = () => '';
 export function drawDocList({ groups, items, openKey, idOf,
                               archived = null, onArchived = () => {},
@@ -389,7 +425,7 @@ export function drawDocList({ groups, items, openKey, idOf,
     wireDocEdit(content, document.getElementById('doc-box'), () => {
       const on = list.querySelector('li.on[data-i]');
       return on ? items[+on.dataset.i] : null;
-    }, edit, tools);
+    }, edit, tools, after);
   }
 }
 
