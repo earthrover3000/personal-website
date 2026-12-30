@@ -980,6 +980,9 @@ body:has(#view-ago:checked) .touched-ago { display: inline-block; }
 .compare td, .compare th { vertical-align: baseline; }
 .compare td { overflow-wrap: anywhere; }
 .compare .scope-dot { margin-right: 0.4rem; }
+.compare-nav { justify-content: flex-end; margin-top: 1rem; }
+.compare-nav .year-label { min-width: 4.5rem; }
+.compare-nav + .compare { margin-top: 0.5rem; }
 .compare th .field {
   display: block; width: 100%; margin-top: 0.4rem; font-weight: normal;
 }

@@ -510,18 +510,22 @@ style="max-width: 100%">
 </div>
 
 <div class="tab-panel" id="curiosities">
+<div class="year-nav compare-nav" role="group" aria-label="Columns shown" data-wide="3" data-phone="2"><button type="button" class="year-step" data-step="-1" aria-label="Previous column" disabled>‹</button><span class="year-label" aria-live="polite"><span class="year-name">1–3 of 3</span></span><button type="button" class="year-step" data-step="1" aria-label="Next column" disabled>›</button></div>
 <table class="stats-table compare">
-<thead><tr><td></td><th scope="col">Smallest on Epoch</th><th scope="col">Largest open-weight</th></tr></thead>
+<thead><tr><td></td><th scope="col">Smallest on Epoch</th><th scope="col">Largest open-weight</th><th scope="col">Best live conver&shy;sation</th></tr></thead>
 <tbody>
-<tr><th scope="row">Model</th><td>Qwen2.5-Coder-0.5B<span class="cell-sub">2024-09-18</span></td><td><a class="quiet-link" href="https://huggingface.co/moonshotai/Kimi-K3.1-Pro" target="_blank" rel="noopener">Kimi K3.1 Pro</a><span class="cell-sub">2026-10-23</span></td></tr>
-<tr><th scope="row">Maker</th><td>Alibaba <span lang="zh-Hans" style="white-space:nowrap">阿里巴巴</span></td><td>Moonshot <span lang="zh-Hans" style="white-space:nowrap">月之暗面</span></td></tr>
-<tr><th scope="row">ECI</th><td>66.2</td><td><a class="quiet-link" href="https://epoch.ai/models/kimi-k3-1-pro" target="_blank" rel="noopener">161.2</a></td></tr>
-<tr><th scope="row">Size</th><td>0.5B</td><td>2.8T (2,800B)</td></tr>
-<tr><th scope="row">Hugging Face ID</th><td><a class="quiet-link" href="https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct" target="_blank" rel="noopener">Qwen/<wbr>Qwen2.5-Coder-0.5B-Instruct</a></td><td><a class="quiet-link" href="https://huggingface.co/moonshotai/Kimi-K3.1-Pro" target="_blank" rel="noopener">moonshotai/<wbr>Kimi-K3.1-Pro</a></td></tr>
+<tr><th scope="row">Model</th><td>Qwen2.5-Coder-0.5B<span class="cell-sub">2024-09-18</span></td><td><a class="quiet-link" href="https://huggingface.co/moonshotai/Kimi-K3.1-Pro" target="_blank" rel="noopener">Kimi K3.1 Pro</a><span class="cell-sub">2026-10-23</span></td><td>MiniCPM-o 5.5<span class="cell-sub">2026-12-29</span></td></tr>
+<tr><th scope="row">Maker</th><td>Alibaba <span lang="zh-Hans" style="white-space:nowrap">阿里巴巴</span></td><td>Moonshot <span lang="zh-Hans" style="white-space:nowrap">月之暗面</span></td><td>OpenBMB</td></tr>
+<tr><th scope="row">ECI</th><td>66.2</td><td><a class="quiet-link" href="https://epoch.ai/models/kimi-k3-1-pro" target="_blank" rel="noopener">161.2</a></td><td class="cell-before"></td></tr>
+<tr><th scope="row">Size</th><td>0.5B</td><td>2.8T (2,800B)</td><td>35.9B</td></tr>
+<tr><th scope="row">Hugging Face ID</th><td><a class="quiet-link" href="https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct" target="_blank" rel="noopener">Qwen/<wbr>Qwen2.5-Coder-0.5B-Instruct</a></td><td><a class="quiet-link" href="https://huggingface.co/moonshotai/Kimi-K3.1-Pro" target="_blank" rel="noopener">moonshotai/<wbr>Kimi-K3.1-Pro</a></td><td><a class="quiet-link" href="https://huggingface.co/openbmb/MiniCPM-o-5_5" target="_blank" rel="noopener">openbmb/<wbr>MiniCPM-o-5_5</a></td></tr>
 </tbody></table>
 <script src="../../../../界面 UI/page-widgets/compare.js"></script><p class="head-meta" style="margin-top: 1rem">
 Of the 158 models whose size is known; the other 134 are
-left out. Of two the same size, the stronger is shown.</p>
+left out. Of two the same size, the stronger is shown. Best live
+conversation is picked by hand, going by its makers' own tests: an open model
+that listens and watches while it speaks, so it can be interrupted, not one that
+takes turns. Epoch has not scored it.</p>
 </div>
 <script>// tab-address — a tab's address, `#<slug of its label>` (user decision
 // 2026-12-04: "each tab should get its own url"): the ONE reading and
