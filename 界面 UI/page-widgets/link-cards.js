@@ -186,13 +186,14 @@ export function linkCard(row, number, { sealed = false } = {}) {
     : ADDRESSES.find(([k]) => k === key)[3](row[key]));
   const opens = OPENS.find((k) => row[k]) || 'url';
   const name = row.label || shown(opens);
-  const same = (s) => name.toLowerCase() === s.toLowerCase();
   // NAME AND SITE ARE TWO FIELDS, so two brackets (user decision
   // 2026-12-28): each is its own sealed value, though both are in the one
   // token on disk. A site left outside the brackets read as in the clear.
   title.append(sealedAnchor(row[opens], name, sealed));
-  // The site after the name, unless the name says it already.
-  if (!lines && !same(site)) {
+  // The site after a name the user typed, even one that spells the site
+  // ("Venice.ai"); a link with no name is called by its site already
+  // (user decision 2026-12-31).
+  if (!lines && row.label) {
     title.append(' ', worn(el('span', 'host', site), sealed));
   }
   // Sister sites on the title line, after the name they belong to: their
