@@ -586,6 +586,11 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
 .breadcrumb a:hover { background: none; text-decoration: underline; }
 .breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb .sep { margin: 0 0.3em; opacity: 0.5; }
+/* The workshop part before the app (index_page.workshop_part_html): plain
+   muted text, the first thing a narrow screen drops. */
+@media (max-width: 600px) {
+  .breadcrumb .workshop-part { display: none; }
+}
 /* THE PART SWITCH — the 统筹台 Coordination Console's two parts as one
    two-way toggle in the trail's last place (user decision 2026-10-18), the
    same control on both pages so neither reads as the other's parent. The
@@ -2311,7 +2316,7 @@ html:not(.index-searching) .row li.elsewhere-entry { display: none; }
 <div class="container">
 <div class="crumb-line"><nav class="breadcrumb" aria-label="Breadcrumb" data-root="Personal Website"><a href="../../../">Personal Website</a> <span class="sep">›</span> <span aria-current="page">Index</span></nav><span class="head-controls"><button type="button" class="cat-chips__toggle" aria-expanded="false">Filter ▸</button><button type="button" class="planned-switch" aria-pressed="false"><span>Planned</span><span class="planned-switch__track"><span class="planned-switch__knob"></span></span></button></span></div>
 <h1>Charlie 智澄's Galaxy</h1>
-<p class="head-meta"><a href="site-stats/">28,491 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-31" class="relative-time relative-time-coarse">2026-12-31</time></p>
+<p class="head-meta"><a href="site-stats/">28,523 lines · 12,312 words · 901 字 📊</a> ✦ <a href="site-roadmap/">Phase 0.4 (2026-08-21) 🛣️</a> ✦ Last updated <time datetime="2026-12-31" class="relative-time relative-time-coarse">2026-12-31</time></p>
 <div class="filter-row">
   <input type="search" class="filter" placeholder="Search…" aria-label="Search entries on this page">
   <select class="tier-nav" onchange="if(this.value)location.href=this.value" aria-label="Switch index">

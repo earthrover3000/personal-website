@@ -582,6 +582,11 @@ body:not(.with-sidebar) > :is(.sidebar, .sidebar-toggle, .sidebar-backdrop) {
 .breadcrumb a:hover { background: none; text-decoration: underline; }
 .breadcrumb [aria-current="page"] { color: var(--text); }
 .breadcrumb .sep { margin: 0 0.3em; opacity: 0.5; }
+/* The workshop part before the app (index_page.workshop_part_html): plain
+   muted text, the first thing a narrow screen drops. */
+@media (max-width: 600px) {
+  .breadcrumb .workshop-part { display: none; }
+}
 /* THE PART SWITCH — the 统筹台 Coordination Console's two parts as one
    two-way toggle in the trail's last place (user decision 2026-10-18), the
    same control on both pages so neither reads as the other's parent. The

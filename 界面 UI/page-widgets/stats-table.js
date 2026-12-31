@@ -2441,7 +2441,7 @@ whenSettled(function () {
         //  roRows index — what a click on the row ticks]
         const rows = [];
         if (roRows.length) {
-          const parts = [], tot = [], foot = [];
+          const parts = [], apart = [], tot = [], foot = [];
           // Largest first (user decision 2026-12-23): by each line's newest
           // reading, never the hovered one, so no row moves under the
           // pointer. `n` stays the roRows index a click reads.
@@ -2463,7 +2463,8 @@ whenSettled(function () {
             // none, so ONE rule (stats.css `.ch-code`) makes it bold on
             // every page, as on Workshop Stats (user decision 2026-11-29).
             const code = r.code || (r.key === '' ? r.label : '');
-            (r.key === '' ? tot : r.foot ? foot : parts).push([
+            (r.key === '' ? tot : r.foot ? foot
+              : r.apart ? apart : parts).push([
               (on ? 'ch-f-line' : 'ch-f-line ch-off') + sum,
               code || r.twoLine ? `${sw}<span class="ch-code">${code}</span>`
                 : sw + r.label,
@@ -2478,8 +2479,13 @@ whenSettled(function () {
           // below the Total (Workshop Stats' Raw Code, outside the total)
           // follows it here too (user decision 2026-11-17).
           rows.push(...parts);
-          if (parts.length && tot.length + foot.length) rows.push(['rule']);
-          rows.push(...tot, ...foot);
+          // Between the two, a part set apart (data-series-apart: Workshop
+          // Stats' Digital Infrastructure, user decision 2026-12-31), a
+          // rule above it and one below.
+          for (const more of [apart, [...tot, ...foot]]) {
+            if (rows.length && more.length) rows.push(['rule']);
+            rows.push(...more);
+          }
           if (wordsOn() && !overlayKeys.length) {
             rows.push(['ch-f-words', 'Words', 'words']);
           }
@@ -3085,6 +3091,12 @@ whenSettled(function () {
         // frame in either measure (user decision 2026-10-24).
         const sharedParts = () =>
           Object.keys(series).filter(k => shareSet.has(k) && listed(k));
+        // A part of the total listed on its own above it, which All leaves
+        // unticked (data-series-apart, user decision 2026-12-31).
+        const isApart = key => {
+          const row = key === '' ? null : rowOf(key);
+          return !!row && row.hasAttribute('data-series-apart');
+        };
         const drawnKeys = () => {
           if (!shareOn()) return chosen;
           if (!chosen.length) return [];
@@ -3285,7 +3297,8 @@ whenSettled(function () {
                      // A row that counts no change (data-series-still:
                      // Workshop Stats' Raw Code, user decision
                      // 2026-11-17) — a dash under 24h and today.
-                     still: !!(row && row.hasAttribute('data-series-still')) };
+                     still: !!(row && row.hasAttribute('data-series-still')),
+                     apart: isApart(key) };
           });
         }
         function setChosen(keys) {
@@ -3436,8 +3449,8 @@ whenSettled(function () {
           if (e.key === orderKey) setLargest(e.newValue === 'on');
         });
         picker.append(
-          bulk('All', () => setChosen(shareSet.size ? sharedParts()
-            : Object.keys(series).filter(listed))),
+          bulk('All', () => setChosen((shareSet.size ? sharedParts()
+            : Object.keys(series).filter(listed)).filter(k => !isApart(k)))),
           bulk('None', () => setChosen([])),
           hideBtn);
         // A row that left (or came back with) its Settings switch: the

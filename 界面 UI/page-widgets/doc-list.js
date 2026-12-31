@@ -153,6 +153,8 @@ export function wireArchivedSwitch(onToggle) {
 // the open item is kept under `key` for the tab's session, by
 // `idOf(item)`, and reopened on refresh. ONLY ITS ROW CLOSES IT (user
 // decision 2026-12-02): a click anywhere else leaves the pane open.
+// An item may have no row (a grouped question, 2026-12-31): the page
+// opens it through `key`. Returns what is open now, as a function.
 export function openOne(list, box, items, { key, idOf, draw, after }) {
   let shown = null;
   const show = (i) => {
@@ -183,6 +185,7 @@ export function openOne(list, box, items, { key, idOf, draw, after }) {
   try { kept = sessionStorage.getItem(key); } catch (e) { /* private */ }
   const at = items.findIndex((x) => idOf(x) === kept);
   if (at >= 0) show(at);
+  return () => (shown === null ? null : items[shown]);
 }
 
 // ---- rows and groups -------------------------------------------------------
@@ -413,19 +416,15 @@ export function drawDocList({ groups, items, openKey, idOf,
   if (drag) wireStageDrag(document.getElementById('doc-list'), items, idOf,
                           drag);
   if (!items.length) return;
-  openOne(document.getElementById('doc-list'),
-          document.getElementById('doc-box'), items,
-          { key: openKey, idOf, after,
-            draw: edit ? (x) => docCard(x, !!x && edit.can(x),
-                                        x ? tools(x) : '')
-              : draw || ((x) => docCard(x, false, x ? tools(x) : '')) });
+  const current = openOne(document.getElementById('doc-list'),
+    document.getElementById('doc-box'), items,
+    { key: openKey, idOf, after,
+      draw: edit ? (x) => docCard(x, !!x && edit.can(x), x ? tools(x) : '')
+        : draw || ((x) => docCard(x, false, x ? tools(x) : '')) });
   wireDocCopy(document.getElementById('doc-box'));
   if (edit) {
-    const list = document.getElementById('doc-list');
-    wireDocEdit(content, document.getElementById('doc-box'), () => {
-      const on = list.querySelector('li.on[data-i]');
-      return on ? items[+on.dataset.i] : null;
-    }, edit, tools, after);
+    wireDocEdit(content, document.getElementById('doc-box'), current, edit,
+                tools, after);
   }
 }
 
