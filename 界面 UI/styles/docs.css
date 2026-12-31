@@ -239,12 +239,20 @@ li.entry-grid:not(:has(> .uid, > .tag)) > .li-text {
    look until 2026-12-28). The name is a link but a card title first: the
    title's colour, so a column of cards is not a column of link-blue. Its
    site and its sister sites follow in grey. */
-.link-cards .li-title a { color: inherit; text-decoration: none; }
-.link-cards .li-title a:hover { color: var(--accent);
+.link-cards :is(.li-title, .addresses) a { color: inherit;
+  text-decoration: none; }
+.link-cards :is(.li-title, .addresses) a:hover { color: var(--accent);
   text-decoration: underline; }
 .link-cards .also, .link-cards .host { font-weight: 400;
   color: var(--muted); font-size: 0.9em; }
-.link-cards .host.inline-edit { margin-left: 0.3rem; }
+.link-cards .li-title .host.inline-edit { margin-left: 0.3rem; }
+/* A link's addresses (its Wikipedia page, its site…), a line each: the labels keep one
+   width, so the addresses line up down a column of cards. */
+.link-cards .addresses { display: grid; gap: 0.1rem 0.6rem;
+  grid-template-columns: 5.8em minmax(0, 1fr); align-items: baseline;
+  justify-items: start; overflow-wrap: anywhere; }
+.link-cards .addresses:has(.inline-edit) { row-gap: 0.4rem;
+  margin: 0.3rem 0; }
 .field-detail { white-space: pre-wrap; margin: 1px 0 0; }
 .li-detail { white-space: pre-wrap; color: var(--muted);
   font-size: 0.88rem; margin: 0.15rem 0 0.3rem; }

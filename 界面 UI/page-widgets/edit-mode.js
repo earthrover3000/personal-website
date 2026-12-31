@@ -308,6 +308,10 @@ export function editableRegion(el, { multiline = false, onCommit = () => {},
     if (el.innerHTML === lastCommitted.get(el)) return;
     lastCommitted.set(el, el.innerHTML);
     el.__editRegion.onCommit(el);
+    // A commit may refuse the text and put the old one back: what the
+    // field holds NOW is what the next edit is measured against, or the
+    // same edit made again would go unnoticed.
+    lastCommitted.set(el, el.innerHTML);
   });
   return el;
 }

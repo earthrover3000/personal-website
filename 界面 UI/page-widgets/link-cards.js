@@ -18,9 +18,23 @@
 // `mirror_list`: the page that lists a site's mirrors. It "shares the same
 // position" as the URL, "mirror list first, and then the url", and either
 // may stand alone. The name opens the first of the two. They are two
-// fields, a bracket each; the grey words "mirror list" before the one,
-// outside its bracket, tell them apart, never a colour. `mirrors: true`
-// offers its field on an edited list; a link that already has one keeps
+// fields, a bracket each, and A LINE EACH under the name, "Mirrors" and
+// "Site" in grey before them, outside the bracket (user decision
+// 2026-12-31): the place and the word tell them apart, never a colour.
+// A link with a URL alone stays on one line, unlabelled.
+//
+// A WIKIPEDIA PAGE (user decision 2026-12-31) is a third, `wikipedia`, on
+// a line of its own above those two: the article's title, read off its
+// address, as every one of them is on the same site. The name opens it
+// only when the link has no mirror list or URL. Only a Wikipedia address
+// is taken, here and by the server's check.
+//
+// A GROUP CHAT AND A SOCIAL MEDIA PAGE (user ask, same day), `group_chat`
+// and `social_media`, a line each under the site: shown with their path,
+// as the site alone names the app and not the group. Any one address of
+// the five is enough.
+//
+// `mirrors: true` offers all these fields on an edited list; a link that already has one keeps
 // the field on any list, so dragging it elsewhere loses nothing.
 //
 // TO SHOW A LIST built in Python: <ul class="link-cards" data-section="2"
@@ -61,6 +75,24 @@ export function webUrl(text) {
       && (u.hostname.includes('.') || u.hostname === 'localhost')
       ? full : '';
   } catch (e) { return ''; }
+}
+
+/** `text` as a Wikipedia address, or '' when it is not one. */
+export function wikiUrl(text) {
+  const url = webUrl(text);
+  return url && /(^|\.)wikipedia\.org$/.test(new URL(url).hostname)
+    ? url : '';
+}
+
+/** The article a Wikipedia address names: `/wiki/Title`, a Chinese
+ *  variant's `/zh-cn/Title`, or `?title=`; else its site. */
+export function wikiTitle(url) {
+  try {
+    const u = new URL(url);
+    const t = u.searchParams.get('title')
+      || decodeURIComponent(u.pathname.replace(/^\/[^/]+\//, ''));
+    return t.replace(/_/g, ' ').replace(/^\/+/, '').trim() || siteOf(url);
+  } catch (e) { return siteOf(url); }
 }
 
 /** The site an address is on: its host, without `www.`. */
@@ -110,28 +142,58 @@ const sealedAnchor = (url, text, sealed) => {
   return w;
 };
 
+/** An address without its scheme: a page on a site many share. */
+function pageOf(url) {
+  try {
+    const u = new URL(url);
+    let path = u.pathname.replace(/\/$/, '');
+    try { path = decodeURIComponent(path); } catch (e) { /* as it is */ }
+    return siteOf(url) + path;
+  } catch (e) { return url; }
+}
+
+// A LINK'S ADDRESSES beside or in place of one another, in the order
+// their lines stand: [key, label, what reads one typed, its words].
+const ADDRESSES = [
+  ['wikipedia', 'Wikipedia', wikiUrl, wikiTitle],
+  ['mirror_list', 'Mirrors', webUrl, siteOf],
+  ['url', 'Site', webUrl, siteOf],
+  ['group_chat', 'Group chat', webUrl, pageOf],
+  ['social_media', 'Social media', webUrl, pageOf],
+];
+// More than a URL alone; and which address the name opens, the first held.
+const EXTRA = ADDRESSES.map(([key]) => key).filter((key) => key !== 'url');
+const OPENS = ['mirror_list', 'url', 'wikipedia', 'group_chat',
+  'social_media'];
+
+// The labelled lines of a link that has, or may have, one of EXTRA:
+// [label, node] each, the labels in one column (docs.css `.addresses`).
+const addressLines = (lines) => {
+  const box = el('span', 'addresses');
+  for (const [label, node] of lines) {
+    box.append(el('span', 'host', label), node);
+  }
+  return box;
+};
+
 /** One link to read, numbered `number`. */
 export function linkCard(row, number, { sealed = false } = {}) {
   const { li, text, title } = card(row, number);
-  const mirrors = row.mirror_list;
+  const lines = EXTRA.some((k) => row[k]);
   const site = row.url ? row.host || siteOf(row.url) : '';
-  const name = row.label || (mirrors ? siteOf(mirrors) : site);
+  // One address as its line words it.
+  const shown = (key) => (key === 'url' ? site
+    : ADDRESSES.find(([k]) => k === key)[3](row[key]));
+  const opens = OPENS.find((k) => row[k]) || 'url';
+  const name = row.label || shown(opens);
   const same = (s) => name.toLowerCase() === s.toLowerCase();
   // NAME AND SITE ARE TWO FIELDS, so two brackets (user decision
   // 2026-12-28): each is its own sealed value, though both are in the one
   // token on disk. A site left outside the brackets read as in the clear.
-  title.append(sealedAnchor(mirrors || row.url, name, sealed));
+  title.append(sealedAnchor(row[opens], name, sealed));
   // The site after the name, unless the name says it already.
-  if (!mirrors && !same(site)) {
+  if (!lines && !same(site)) {
     title.append(' ', worn(el('span', 'host', site), sealed));
-  }
-  // With a mirror list the name opens that, so each site is a link too.
-  if (mirrors) {
-    const host = el('span', 'host', 'mirror list');
-    const at = siteOf(mirrors);
-    if (!same(at)) host.append(' ', sealedAnchor(mirrors, at, sealed));
-    if (site) host.append(' · ', sealedAnchor(row.url, site, sealed));
-    title.append(' ', host);
   }
   // Sister sites on the title line, after the name they belong to: their
   // names are fields of their own, so their own brackets too.
@@ -141,15 +203,25 @@ export function linkCard(row, number, { sealed = false } = {}) {
       sealedAnchor(s.url, s.label || siteOf(s.url), sealed)));
     title.append(' ', also);
   }
+  // The name opens one of them, so each address is a link of its own.
+  if (lines) {
+    text.append(addressLines(ADDRESSES.filter(([key]) => row[key])
+      .map(([key, label]) => [label,
+        sealedAnchor(row[key], shown(key), sealed)])));
+  }
   if (row.note) text.append(worn(el('span', '', row.note), sealed));
   if (row.note_zh) text.append(el('span', 'zh', row.note_zh));
   if (row.random) li.dataset.random = row.random;
   return li;
 }
 
+const notOne = (label, text) => (label === 'Wikipedia'
+  ? 'Not a Wikipedia address: ' : 'Not a web address: ') + text;
+
 function editCard(rows, row, number, { onChange, say, mirrors }) {
   const { li, text, title } = card(row, number);
   li.dataset.id = idOf(row);
+  const full = mirrors || EXTRA.some((k) => row[k]);
   const field = (key, cls, placeholder, commit) => {
     const f = el('span', cls);
     f.dataset.field = key;
@@ -163,29 +235,33 @@ function editCard(rows, row, number, { onChange, say, mirrors }) {
         onChange(false);
       } });
   };
-  const address = (key, other, placeholder) =>
-    field(key, 'host', placeholder, (f, v) => {
-      const url = webUrl(v);
-      if (!v && row[other]) {          // the other address still stands
+  const address = ([key, label, read]) => {
+    const node = field(key, 'host', 'URL', (f, v) => {
+      const url = read(v);
+      if (!v && ADDRESSES.some(([k]) => k !== key && row[k])) {
+        // another address still stands
         delete row[key];
         return true;
       }
       if (!url) {                      // not one: the old address back
         f.textContent = f.dataset.saved = row[key] || '';
-        say(v ? 'Not a web address: ' + v : 'A link needs an address.',
-          true);
+        say(v ? notOne(label, v) : full
+          ? 'Fill in another address first, then clear this one.'
+          : 'A link needs an address.', true);
         return false;
       }
       row[key] = f.textContent = f.dataset.saved = url;
       return true;
     });
-  title.append(field('label', '', 'Name'), ' ');
-  if (mirrors || row.mirror_list) {
-    const f = address('mirror_list', 'url', 'URL');
-    f.setAttribute('aria-label', 'Mirror list');
-    title.append(el('span', 'host', 'mirror list'), ' ', f, ' ');
+    if (full) node.setAttribute('aria-label', label);
+    return node;
+  };
+  title.append(field('label', '', 'Name'));
+  if (full) {
+    text.append(addressLines(ADDRESSES.map((a) => [a[1], address(a)])));
+  } else {
+    title.append(' ', address(ADDRESSES.find(([key]) => key === 'url')));
   }
-  title.append(address('url', 'mirror_list', 'URL'));
   text.append(field('note', '', 'Note'));
   li.append(dragHandle(), rowControls(li.dataset.id, {
     question: 'Delete this link?',
@@ -206,22 +282,23 @@ function addLine(rows, { onChange, say, mirrors }) {
     f.setAttribute('aria-label', placeholder);
     return f;
   };
-  const [name, url, note] = ['Name', 'URL', 'Note'].map(box);
-  const list = mirrors ? box('Mirror list') : null;
-  const addresses = list ? [list, url] : [url];
-  for (const f of addresses) f.inputMode = 'url';
-  return addRow([name, ...addresses, note], () => {
-    const wrong = addresses.find((f) => f.value.trim() && !webUrl(f.value));
-    if (wrong || !addresses.some((f) => f.value.trim())) {
-      say(wrong ? 'Not a web address: ' + wrong.value
-        : list ? 'A link needs its URL or its mirror list.'
+  const [name, note] = ['Name', 'Note'].map(box);
+  const addresses = ADDRESSES.filter(([key]) => mirrors || key === 'url')
+    .map(([key, label, read]) => ({ key, label, read,
+      f: box(mirrors ? label : 'URL') }));
+  for (const { f } of addresses) f.inputMode = 'url';
+  return addRow([name, ...addresses.map(({ f }) => f), note], () => {
+    const typed = addresses.filter(({ f }) => f.value.trim());
+    const wrong = typed.find(({ f, read }) => !read(f.value));
+    if (wrong || !typed.length) {
+      say(wrong ? notOne(wrong.label, wrong.f.value)
+        : mirrors ? 'A link needs at least one address.'
           : 'A link needs its URL.', true);
-      (wrong || url).focus();
+      (wrong || addresses.find(({ key }) => key === 'url')).f.focus();
       return;
     }
     const row = {};
-    if (list && list.value.trim()) row.mirror_list = webUrl(list.value);
-    if (url.value.trim()) row.url = webUrl(url.value);
+    for (const { key, f, read } of typed) row[key] = read(f.value);
     if (name.value.trim()) row.label = name.value.trim();
     if (note.value.trim()) row.note = note.value.trim();
     rows.push(row);
@@ -232,7 +309,8 @@ function addLine(rows, { onChange, say, mirrors }) {
 
 /** The list `rows` as nodes: its cards, and under ✏️ Edit its ＋ row.
  *  `section` starts each number ("2." makes 2.1.); `sealed` when the
- *  words came out of a token; `mirrors` offers the mirror list's field.
+ *  words came out of a token; `mirrors` offers the fields for
+ *  its other addresses (ADDRESSES).
  *  See the header. */
 export function linkList(rows, { section, editing = false, sealed = false,
                                  mirrors = false, group = null,
