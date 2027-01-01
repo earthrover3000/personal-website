@@ -26,6 +26,8 @@ button.drag-handle { background: none; border: 0; padding: 0;
 .drop-gap { list-style: none; box-sizing: border-box; margin: 2px 0;
   border: 2px dashed var(--accent); border-radius: 6px;
   background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* No bullet: in a section's list the gap is an <li> (docs.css). */
+.drop-gap::before { content: none; }
 .drag-ghost {
   position: fixed;
   pointer-events: none;

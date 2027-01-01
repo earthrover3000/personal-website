@@ -1058,9 +1058,7 @@ details.fold > .inside > :first-child { margin-top: 0.2rem; }
    what is a table's own: the sums, the fold) and for any page's
    `.section-band`. A band that folds what is under it is `.foldable`
    (the stats bars always are): a pointer and ▾ open / ▸ shut, the page
-   setting `.collapsed`. Sourcing's categories never fold (user,
-   2026-12-07: "categories are never collapsible, only the entries
-   are"). */
+   setting `.collapsed`. */
 :is(.stats-table .section-bar td, .section-band) {
   background: var(--border);
   color: var(--text);
