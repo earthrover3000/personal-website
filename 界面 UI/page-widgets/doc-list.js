@@ -106,7 +106,9 @@ export const mountListFoldAll = () => mountFoldAll(listFolds);
 // ---- the archived switch ---------------------------------------------------
 // ONE SWITCH (user decisions 2026-11-24): the shelf's pill (base.css
 // `.chips`), at the top of the page. The label says
-// what a click does; no count. A page with nothing archived draws none.
+// what a click does; no count. ALWAYS THERE on a page whose list has an
+// archive, with nothing in it yet too (user decision 2026-12-31: "i'd
+// show it everywhere with this page style"; none was drawn before).
 
 const archivedLabel = (on) => `${on ? 'Hide' : 'Show'} archived`;
 
