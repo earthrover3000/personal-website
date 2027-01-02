@@ -109,6 +109,10 @@ export const isEditing = () => !!(box()
  *  plan pages' `onclick="toggleEdit()"`), which then calls `set.toggle`.
  *  `draft`: {save, discard, saveButton?, saveKey?} — see SAVE, OR
  *  DISCARD in the header. */
+// An approved phone or tablet reads only (引擎 Engines/device_door, whose
+// PORT this is): there the button is not shown.
+const READ_ONLY_PORT = '3444';
+
 export function editToggle(button, { onChange = () => {}, listen = true,
                                      draft = null } = {}) {
   const set = (on) => {
@@ -133,6 +137,7 @@ export function editToggle(button, { onChange = () => {}, listen = true,
   button.textContent = label('edit');
   button.title = 'Edit the text where it is (Esc puts a field back)';
   if (listen) button.addEventListener('click', toggle);
+  if (location.port === READ_ONLY_PORT) button.style.display = 'none';
   // No draft: every edit is already written, so Save has nothing more
   // to write than the field being typed in (EVERY EDIT HAS ITS SAVE).
   wireDraft(button, set, draft || { save: () => true, discard: () => {} });
